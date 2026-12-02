@@ -12,7 +12,7 @@ Release: secure shared-workspace pilot, December 2, 2026.
 
 Backend identities are simulated **at the platform identity boundary**. No test bypass is exposed by the production app. Tests use fictional people/documents only.
 
-Fresh local migrations were applied to a disposable state directory and rerun successfully, confirming the local setup helper's ledger works. Production builds and dependency audit results are checked again before publishing.
+Fresh local migrations were applied to a disposable state directory and rerun successfully, confirming the local setup helper's ledger works. The production build passed, and `npm audit --omit=dev` reported zero known vulnerabilities after updating the starter dependencies and removing unused UI packages.
 
 ## Browser validation
 
@@ -29,7 +29,13 @@ The local browser's maintained development sign-in has one identity. Fictional t
 
 ## Hosted checks
 
-Final hosted results are recorded after publication. Do not infer successful hosted storage/authentication or real second-device behavior from local tests alone.
+The server-backed release was published successfully at the existing public HTTPS URL. The public GitHub repository contains the source and setup documentation. [GitHub CI run 46980778830](https://github.com/Jameslovecs/clearcase-kyc/actions/runs/46980778830) passed all tests, TypeScript checks, production build and the runtime dependency audit for application commit `91ee7df5c675b4baee3fcfa3bd162c41407a6d37`.
+
+- The live homepage and fictional Verification demo were opened successfully in the actual in-app browser without sign-in.
+- `/api/session` returns `user: null` for an anonymous visitor. Supplying forged `oai-authenticated-user-*` headers still returns `user: null`; the protected `/api/workspaces` endpoint returns 401. Private/no-store and nosniff response headers were confirmed.
+- The live Sites D1 overview confirms all eight application tables exist: organizations, memberships, cases, invitations, evidence, audit, decisions and rate_limits.
+- Hosted sign-in reaches the normal OpenAI authentication page. The testing browser has no authenticated OpenAI/Google session. The post-login hosted write/upload/download journey and real external-account/cross-device journey remain **unverified until an operator signs in**. Local tests are not represented as that evidence.
+- The first automated HTTP probe using Python's default user agent was blocked by the hosting edge (403/1010). Ordinary curl and the actual browser reached the application successfully; that edge response was not an application authorization test.
 
 ## Not verified by this release
 

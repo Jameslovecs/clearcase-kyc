@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796247321814,
+      "tag": "0000_fair_solo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796247621085,
+      "tag": "0001_immutable_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796248116103,
+      "tag": "0002_invitation_acceptance_nonce",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,72 +1,81 @@
 # Clearcase
 
-A working, responsive KYC case-management sandbox. Built for exploring client onboarding and reviewer workflows with fictional data.
+A working KYC case-management pilot with private evidence, assigned investigation, separate approval, and shared case history.
 
-## Try it
+**Live:** [Open Clearcase](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/)
 
-https://clearcase-kyc-james.jamesbonds520.chatgpt.site
+**No-account demo:** [Try fictional cases](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/demo/index.html)
 
-No account or API key required. Every visitor gets an independent browser-local workspace with six synthetic cases.
+The secure workspace uses ChatGPT-managed sign-in, a server-side database and private file storage. The fictional demo remains separate and browser-local. No identity/screening provider or paid verification API is enabled.
 
-## Core workflow
+## Start using it
 
-1. Open **Client portal**, enter fictional details, and submit an application. Sample evidence is attached automatically.
-2. Select **Review this application**, then **Start review**.
-3. Preview the sample evidence and complete the four manual checks.
-4. Approve the case, reject it with a reason, or request more information.
-5. For an information request, open **Client portal → My demo applications**, respond, and resubmit. Previous checks reset and the case returns to Submitted.
-6. Download per-case audit JSON, workspace JSON, or a CSV of all cases.
+Use three distinct sign-in accounts for a full trial: an administrator/reviewer, an approver, and an applicant. Start with fictional documents until your organization has assessed the [pilot limitations](docs/SECURITY.md#remaining-production-work).
 
-Search by name, email, company or case ID; filter by status or review tier. Settings offers an explicit reset confirmation. Changes survive page reloads through localStorage.
+1. **Administrator:** Sign in, create your organization, open **Team & access**, and invite an approver. You can act as reviewer, or invite a separate reviewer. Share each invitation link privately; no email is sent automatically.
+2. **Teammate:** Open the link, sign in with the exact invited email, and accept. Invitations expire in 72 hours and work once.
+3. **Administrator:** Create a case with the applicant's email. Share the applicant link. In **Case & evidence → Manage assignments**, select different people as reviewer and approver.
+4. **Applicant:** Accept the invitation, save applicant details, upload identity/address evidence (plus ownership evidence for a company or fund), and select **Submit for review**.
+5. **Reviewer:** Open **Review & decision**. Investigate using your organization's approved sources. Record the source, date, evidence and rationale for all four checks. Save a draft to continue later, request missing information, or complete the review.
+6. **Approver:** Read the evidence and review. Approve, reject with a reason, or return it to the reviewer. Unresolved concerns block approval. The reviewer cannot approve the same case.
+7. **Team:** Open the case link on another device and sign in. Evidence, decisions and history load from the server. An administrator, reviewer or approver can reopen a closed case with a reason; earlier decisions and their evidence snapshots remain available. Viewers have read-only access.
+
+Files download as attachments through an authenticated endpoint. **Export record** downloads a JSON record including profile, evidence fingerprints, review/decision snapshots and history. It does not bundle the document binaries; download those separately.
 
 ## Run locally
 
-Requirements: Node.js 20+ for tests; Python 3 for the development server. No package installation, API key, paid tier, database, or build step required.
+Requires Node.js **22.13+**, npm and a platform supported by Cloudflare workerd. No application secrets or external accounts are needed for local development.
 
 ```sh
 git clone https://github.com/Jameslovecs/clearcase-kyc.git
 cd clearcase-kyc
-npm test
-npm run dev
+npm run install:ci
+npm run build
+npm run db:migrate:local
+npm run dev -- --port 4173
 ```
 
-Open http://localhost:4173. Serve over HTTP rather than opening index.html directly, because the app uses ES modules.
+Open **http://127.0.0.1:4173/**. Local sign-in uses the starter's development-only `seedy@sites.test` identity. The maintained Vite plugin strips incoming identity headers before applying that loopback-only identity. It is absent from production builds. Do not expose a development server to the internet.
 
-## Structure
+For fictional browser fixtures, stop the development server, run `npm run seed:local`, then start it again. The script prints applicant/reviewer/approver test case paths. It writes **only local Miniflare storage**, has no remote mode, and is not imported by the app. The single local sign-in identity has different roles on different fixture cases; automated integration tests use separate simulated identities for the full same-case lifecycle.
 
-- `dist/index.html` — document and metadata
-- `dist/style.css` — responsive design
-- `dist/app.js` — UI, browser persistence, downloads, interaction handlers
-- `dist/model.js` — validation, case transitions, fixtures, CSV serialization
-- `tests/model.test.js` — lifecycle, transition guard, validation and export tests
-- `.openai/hosting.json` — static Sites deployment configuration
+Local state lives in `.wrangler/` and is ignored by Git. `db:migrate:local` tracks applied migrations and is safe to rerun. To validate migrations in disposable storage:
 
-## Deployment
+```sh
+CLEARCASE_LOCAL_STATE=.wrangler/migration-check npm run db:migrate:local
+```
 
-The `dist/` directory is directly deployable on any static HTTPS host. There is no server build. Current hosting uses Sites. To deploy to another provider, publish `dist/` as the root directory. No application secrets are needed.
+Do not apply the initial migration over an existing database created manually without the local ledger. Use a new disposable state directory, or inspect and reconcile its already-applied migration names first.
 
-## Scope and limitations
+## Verify
 
-This is a functional workflow MVP, **not a production identity-verification service**. Do not enter real customer information or identity documents.
+```sh
+npm run check
+npm run build
+npm audit --omit=dev
+```
 
-- There is no authentication or authorization; switching between applicant and reviewer is a demo interaction.
-- Records live only in the current browser profile and origin, not a shared database. Clearing browser data deletes them. Private browsing may discard them.
-- Documents are synthetic previews. Real file upload is intentionally absent.
-- Checklist entries are manual simulation. No identity, biometric, sanctions, PEP, adverse-media, wallet-screening or chain-analytics API is integrated.
-- Review tiers are illustrative: Business → Enhanced, Individual → Standard. They are not regulatory risk determinations.
-- Audit history is editable browser storage, not tamper-evident evidence. No regulatory-compliance claim is made.
-- No emails are sent. Information requests and applicant responses occur within the local demo.
-- JSON/CSV export is supported; import and cross-device synchronization are not.
-- Google Fonts may be requested for typography; system fonts provide a fallback. Application form data is not transmitted by this application.
+`check` runs the original demo tests, verification-demo tests, integration tests against actual local D1/R2 emulation, and TypeScript checks. See [validation coverage and limits](docs/VALIDATION.md).
 
-## Production roadmap
+## Project map
 
-Before accepting real clients: add tenant-isolated authentication, role-based server authorization, encrypted evidence storage, database-backed workflows, append-only audit events, retention/deletion controls, provider integrations, and jurisdiction-specific review policies. Provider integrations and hosting upgrades must be cost-reviewed before activation.
+- `app/` — responsive workspace, sign-in links, privacy/pilot notice and API routing
+- `lib/kyc-api.mjs` — server authorization, workflow, bounded uploads, private downloads, invitations and audit records
+- `db/schema.ts`, `drizzle/` — schema, versioned SQL migrations, immutable-record triggers
+- `public/demo/` — original sandbox and independent fictional Verification tab
+- `tests/` — demo tests, backend integration tests and a harmless image fixture
+- `scripts/migrate-local.mjs`, `scripts/seed-local-pilot.mjs` — local setup helpers
+- `.openai/hosting.json` — existing Sites project and logical D1/R2 bindings
+- [Deployment and operations](docs/DEPLOYMENT.md) · [Security and remaining work](docs/SECURITY.md)
 
-## Validation
+## Cost and capacity
 
-`npm test` exercises onboarding → review → information request → resubmission → approval, rejects illegal transitions, tests required reasons and input validation, and checks CSV formula-injection protection. `node --check dist/app.js` validates the UI module syntax.
+No paid service was enabled for this release. Hosting uses the existing Sites project; no external screening service is called. Current pilot capacity guards: three created workspaces per account; 100 cases, 25 active teammates and 100 MB of evidence per workspace; 20 files per case; 8 MB per file; 60 authenticated write requests per minute per user. These are application guardrails, not a promise of unlimited hosting or a billing cap. Review platform quotas before expanding usage; enabling paid services requires owner approval.
 
-## Security
+## Scope
 
-No API credentials are used. `.env*` files are ignored. User-entered strings are HTML-escaped before rendering, CSV output neutralizes leading formula characters, and application fields have length limits. These controls do not make localStorage suitable for sensitive production KYC records.
+This is a functional **manual-review pilot**, not an automated identity-verification service or a certification of regulatory compliance. Automated screening, malware scanning, retention/deletion workflows, periodic reviews, organization policy configuration, notifications and an independently verified recovery/security program remain future work. The in-app [privacy and pilot notice](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/privacy) explains the current data handling.
+
+## Existing demo compatibility
+
+The original application sandbox and Verification sessions retain their storage keys (`clearcase.demo.v1`, `clearcase.verification.v1`) and data models. They are now at `/demo/index.html` on the same origin, so existing browser-local records remain available. They do not enter the secure workspace. Verification offers clear, name-match/manual-review, and missing-evidence scenarios; all data, checks and conclusions are fictional.

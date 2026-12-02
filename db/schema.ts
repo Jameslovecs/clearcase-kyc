@@ -1,0 +1,139 @@
+import {
+  sqliteTable,
+  text,
+  integer,
+  uniqueIndex,
+  index,
+} from "drizzle-orm/sqlite-core";
+export const organizations = sqliteTable("organizations", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+export const memberships = sqliteTable(
+  "memberships",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    userId: text("user_id").notNull(),
+    email: text("email").notNull(),
+    role: text("role").notNull(),
+    active: integer("active").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("member_org_user").on(t.orgId, t.userId)],
+);
+export const cases = sqliteTable(
+  "cases",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    applicantId: text("applicant_id"),
+    applicantEmail: text("applicant_email").notNull(),
+    title: text("title").notNull(),
+    status: text("status").notNull().default("draft"),
+    profileJson: text("profile_json").notNull().default("{}"),
+    checksJson: text("checks_json").notNull().default("{}"),
+    risk: text("risk").notNull().default("unassessed"),
+    reviewerId: text("reviewer_id"),
+    approverId: text("approver_id"),
+    requestNote: text("request_note"),
+    reviewNote: text("review_note"),
+    submittedAt: text("submitted_at"),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: text("reviewed_at"),
+    dueAt: text("due_at"),
+    version: integer("version").notNull().default(1),
+    lastMutation: text("last_mutation").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [
+    index("case_org").on(t.orgId),
+    index("case_applicant").on(t.applicantId),
+  ],
+);
+export const invitations = sqliteTable("invitations", {
+  id: text("id").primaryKey(),
+  orgId: text("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  caseId: text("case_id").references(() => cases.id),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: text("expires_at").notNull(),
+  acceptanceNonce: text("acceptance_nonce"),
+  acceptedBy: text("accepted_by"),
+  acceptedAt: text("accepted_at"),
+  revokedAt: text("revoked_at"),
+  createdBy: text("created_by").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+export const evidence = sqliteTable(
+  "evidence",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => cases.id),
+    objectKey: text("object_key").notNull().unique(),
+    name: text("name").notNull(),
+    kind: text("kind").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    sha256: text("sha256").notNull(),
+    uploadedBy: text("uploaded_by").notNull(),
+    createdAt: text("created_at").notNull(),
+    caseVersion: integer("case_version").notNull(),
+  },
+  (t) => [index("evidence_case").on(t.caseId)],
+);
+export const audit = sqliteTable(
+  "audit",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    caseId: text("case_id").references(() => cases.id),
+    actorId: text("actor_id").notNull(),
+    actorEmail: text("actor_email").notNull(),
+    action: text("action").notNull(),
+    detailJson: text("detail_json").notNull(),
+    visibility: text("visibility").notNull().default("internal"),
+    createdAt: text("created_at").notNull(),
+    caseVersion: integer("case_version"),
+  },
+  (t) => [index("audit_case").on(t.caseId)],
+);
+export const decisions = sqliteTable("decisions", {
+  id: text("id").primaryKey(),
+  orgId: text("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  caseId: text("case_id")
+    .notNull()
+    .references(() => cases.id),
+  result: text("result").notNull(),
+  reason: text("reason").notNull(),
+  actorId: text("actor_id").notNull(),
+  actorEmail: text("actor_email").notNull(),
+  reviewerId: text("reviewer_id").notNull(),
+  snapshotJson: text("snapshot_json").notNull(),
+  createdAt: text("created_at").notNull(),
+  caseVersion: integer("case_version").notNull(),
+});
+export const rateLimits = sqliteTable("rate_limits", {
+  id: text("id").primaryKey(),
+  hits: integer("hits").notNull(),
+  windowStart: integer("window_start").notNull(),
+});

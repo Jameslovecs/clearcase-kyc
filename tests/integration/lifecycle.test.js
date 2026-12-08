@@ -67,7 +67,7 @@ async function ok(...args) {
   return r.body;
 }
 const reason = "Reviewed all synthetic records and approved the test workflow.";
-async function fixture(tag, scenario = "clean") {
+async function fixture(tag, scenario = "clean", options = {}) {
   const admin = who(tag + "-admin"),
     reviewer = who(tag + "-reviewer"),
     approver = who(tag + "-approver"),
@@ -96,8 +96,13 @@ async function fixture(tag, scenario = "clean") {
       })
     ).state;
   };
-  await command(admin, "policy.publish", { region: "SG", reason });
-  const s = await command(admin, "customer.create", { region: "SG", scenario });
+  const region = options.region || "SG";
+  await command(admin, "policy.publish", { region, reason });
+  const s = await command(admin, "customer.create", {
+    region,
+    scenario,
+    ...options,
+  });
   const id = s.customers[0].id;
   const access = await ok(admin, path + "/portal", "POST", { customerId: id });
   return { admin, reviewer, approver, viewer, org, path, id, access, command };
@@ -635,4 +640,363 @@ test("background processor requires its own secret and skips workspaces without 
   assert.ok(
     (await ok(a.admin, a.path + "/operations")).scheduler.lastHeartbeat,
   );
+});
+
+test("saved video portal needs explicit consent and records independent operator and approver history", async () => {
+  const f = await fixture("video", "clean", {
+    region: "LU",
+    identityMethod: "video",
+  });
+  const portalHeaders = { "X-Clearcase-Portal": f.access.token };
+  assert.equal(
+    (
+      await call(
+        null,
+        "lifecycle/portal",
+        "POST",
+        { consent: true },
+        portalHeaders,
+      )
+    ).status,
+    400,
+  );
+  const done = await ok(
+    null,
+    "lifecycle/portal",
+    "POST",
+    { consent: true, videoConsent: true, outcome: "passed" },
+    portalHeaders,
+  );
+  assert.equal(done.customer.video.status, "waiting_for_operator");
+  await f.command(f.admin, "case.assign", {
+    customerId: f.id,
+    reviewerId: f.reviewer.id,
+    approverId: f.approver.id,
+  });
+  await f.command(f.reviewer, "video.start", {
+    customerId: f.id,
+    scene: "clear",
+    reason,
+  });
+  await f.command(f.reviewer, "video.finish", {
+    customerId: f.id,
+    inspected: [true, true, true, true],
+    reason,
+  });
+  await f.command(f.reviewer, "review.complete", { customerId: f.id, reason });
+  const final = await f.command(f.approver, "decision.approve", {
+    customerId: f.id,
+    reason,
+  });
+  assert.equal(final.customers[0].status, "Active");
+  assert.equal(
+    final.customers[0].decisions[0].snapshot.video[0].operator.id,
+    f.reviewer.id,
+  );
+  const projection = await ok(
+    null,
+    "lifecycle/portal",
+    "GET",
+    undefined,
+    portalHeaders,
+  );
+  assert.equal(projection.customer.video.status, "complete");
+  assert.equal(projection.customer.videoSessions, undefined);
+  const exportData = await ok(f.viewer, f.path + "/export");
+  assert.ok(
+    exportData.serverAudit.some((e) => e.type === "video_session_completed"),
+  );
+});
+
+test("recovery restores a real isolated workspace with no inherited teammate access or credentials", async () => {
+  const f = await fixture("restore");
+  await submit(f);
+  const snapshot = await ok(f.admin, f.path + "/backups", "POST", {});
+  const current = await ok(f.admin, f.path);
+  const payload = {
+    version: current.state.version,
+    name: "Isolated recovery",
+    reason,
+  };
+  assert.equal(
+    (
+      await call(
+        f.viewer,
+        f.path + `/backups/${snapshot.id}/restore`,
+        "POST",
+        payload,
+      )
+    ).status,
+    403,
+  );
+  const outsider = who("restore-outsider");
+  assert.equal(
+    (
+      await call(
+        outsider,
+        f.path + `/backups/${snapshot.id}/restore`,
+        "POST",
+        payload,
+      )
+    ).status,
+    404,
+  );
+  const restored = await ok(
+    f.admin,
+    f.path + `/backups/${snapshot.id}/restore`,
+    "POST",
+    payload,
+  );
+  const target = `workspaces/${restored.workspaceId}/lifecycle`;
+  const opened = await ok(f.admin, target);
+  assert.equal(opened.team.length, 1);
+  assert.equal(opened.actor.role, "admin");
+  assert.deepEqual(
+    opened.state.customers[0].evidence,
+    current.state.customers[0].evidence,
+  );
+  assert.equal(opened.state.operations.automatic, false);
+  assert.equal(opened.state.recovery.approvalHold, true);
+  assert.deepEqual(opened.state.policies, current.state.policies);
+  assert.equal(opened.state.customers[0].reviewerId, null);
+  assert.equal((await call(f.reviewer, target)).status, 404);
+  assert.equal((await call(outsider, target)).status, 404);
+  assert.equal((await ok(f.admin, target + "/keys")).keys.length, 0);
+  const audit = await ok(f.admin, target + "/export");
+  assert.equal(audit.serverAudit.length, opened.state.events.length);
+  assert.ok(audit.serverAudit.some((e) => e.type === "workspace_restored"));
+  const selfAccept = await call(f.admin, target, "POST", {
+    version: opened.state.version,
+    command: { type: "recovery.activate", reason },
+  });
+  assert.equal(selfAccept.status, 400);
+  const invitation = await ok(
+    f.admin,
+    `workspaces/${restored.workspaceId}/invitations`,
+    "POST",
+    { email: f.approver.email, role: "approver" },
+  );
+  await ok(f.approver, "invitations/accept", "POST", {
+    token: invitation.token,
+  });
+  const accepted = await ok(f.approver, target, "POST", {
+    version: opened.state.version,
+    command: { type: "recovery.activate", reason },
+  });
+  assert.equal(accepted.state.recovery.approvalHold, false);
+  assert.equal(accepted.state.operations.automatic, false);
+  const source = await ok(f.admin, f.path);
+  assert.equal(source.state.customers[0].status, "Active");
+  assert.equal(source.state.customers[0].decisions.length, 1);
+  assert.equal(
+    (
+      await call(
+        f.admin,
+        f.path + `/backups/${snapshot.id}/restore`,
+        "POST",
+        payload,
+      )
+    ).status,
+    409,
+  );
+  const orgs = await ok(f.admin, "workspaces");
+  assert.equal(orgs.organizations.length, 2);
+});
+
+test("corrupt recovery snapshot cannot create a workspace or modify audit", async () => {
+  const f = await fixture("corrupt-restore");
+  await submit(f);
+  const snapshot = await ok(f.admin, f.path + "/backups", "POST", {});
+  const row = await env.DB.prepare(
+    "SELECT object_key FROM lifecycle_backups WHERE id=?",
+  )
+    .bind(snapshot.id)
+    .first();
+  await env.BUCKET.put(row.object_key, '{"tampered":true}');
+  const current = await ok(f.admin, f.path);
+  const result = await call(
+    f.admin,
+    f.path + `/backups/${snapshot.id}/restore`,
+    "POST",
+    { version: current.state.version, name: "Should not exist", reason },
+  );
+  assert.equal(result.status, 422);
+  assert.match(result.body.error, /checksum/);
+  assert.equal((await ok(f.admin, "workspaces")).organizations.length, 1);
+  assert.equal(
+    (await ok(f.admin, f.path)).state.version,
+    current.state.version,
+  );
+});
+
+test("saved privacy minimization revokes hosted links atomically, retains audit and denies cross-tenant access", async () => {
+  const f = await fixture("privacy-fulfill");
+  await submit(f);
+  await f.command(f.admin, "case.close", { customerId: f.id, reason });
+  let state = await f.command(f.admin, "privacy.request", {
+    customerId: f.id,
+    kind: "erasure",
+    reason,
+  });
+  const requestId = state.privacyRequests[0].id;
+  await f.command(f.admin, "operations.tick", {
+    until: state.customers[0].retention.dueAt,
+  });
+  state = await f.command(f.admin, "privacy.review", { requestId, reason });
+  const denied = await call(f.admin, f.path, "POST", {
+    version: state.version,
+    command: {
+      type: "privacy.fulfill",
+      requestId,
+      reason,
+      acknowledgeRetained: true,
+    },
+  });
+  assert.equal(denied.status, 400);
+  state = await f.command(f.approver, "privacy.fulfill", {
+    requestId,
+    reason,
+    acknowledgeRetained: true,
+  });
+  assert.equal(state.customers[0].evidence.length, 0);
+  assert.ok(state.customers[0].decisions[0].snapshot.evidence.length > 0);
+  assert.equal(
+    (
+      await call(null, "lifecycle/portal", "GET", undefined, {
+        "X-Clearcase-Portal": f.access.token,
+      })
+    ).status,
+    401,
+  );
+  const data = await ok(f.viewer, f.path + "/export");
+  assert.ok(
+    data.serverAudit.some((e) => e.type === "privacy_request_fulfilled"),
+  );
+  assert.equal((await call(who("privacy-outsider"), f.path)).status, 404);
+});
+
+test("owner revisions invalidate old links and supplemental links cannot resolve screening or another person", async () => {
+  const f = await fixture("owner-exception", "merchant");
+  await submit(f);
+  const old = await ok(f.admin, f.path + "/portal", "POST", {
+    customerId: f.id,
+    ownerId: "riley",
+  });
+  await f.command(f.admin, "owner.configure", {
+    customerId: f.id,
+    ownerId: "riley",
+    scenario: "missing",
+    reason,
+  });
+  assert.equal(
+    (
+      await call(
+        null,
+        "lifecycle/portal",
+        "POST",
+        { consent: true },
+        { "X-Clearcase-Portal": old.token },
+      )
+    ).status,
+    409,
+  );
+  const first = await ok(f.admin, f.path + "/portal", "POST", {
+    customerId: f.id,
+    ownerId: "riley",
+  });
+  const pending = await ok(
+    null,
+    "lifecycle/portal",
+    "POST",
+    { consent: true, ownerId: "taylor" },
+    { "X-Clearcase-Portal": first.token },
+  );
+  assert.equal(pending.customer.step, "information");
+  const second = await ok(f.admin, f.path + "/portal", "POST", {
+    customerId: f.id,
+    ownerId: "riley",
+  });
+  const finished = await ok(
+    null,
+    "lifecycle/portal",
+    "POST",
+    { consent: true },
+    { "X-Clearcase-Portal": second.token },
+  );
+  assert.equal(finished.customer.step, "result");
+  await f.command(f.admin, "owner.configure", {
+    customerId: f.id,
+    ownerId: "taylor",
+    scenario: "match",
+    reason,
+  });
+  const match = await ok(f.admin, f.path + "/portal", "POST", {
+    customerId: f.id,
+    ownerId: "taylor",
+  });
+  const result = await ok(
+    null,
+    "lifecycle/portal",
+    "POST",
+    { consent: true, resolution: "false_positive" },
+    { "X-Clearcase-Portal": match.token },
+  );
+  assert.equal(result.customer.customerStatus, "Under review");
+  assert.equal(
+    result.customer.evidence.some((e) => e.kind === "screening"),
+    false,
+  );
+  assert.equal(
+    (
+      await call(f.admin, f.path + "/portal", "POST", {
+        customerId: f.id,
+        ownerId: "taylor",
+      })
+    ).status,
+    409,
+  );
+});
+
+test("daily snapshots are opt-in, deduplicated by wall-clock day and pause at capacity without deletion", async () => {
+  const f = await fixture("daily-snapshot");
+  await submit(f);
+  let state = await f.command(f.admin, "operations.configure", {
+    automaticSnapshots: true,
+  });
+  const processed = await ok(f.admin, f.path + "/process", "POST", {
+    version: state.version,
+  });
+  assert.equal(processed.state.operations.snapshotStatus.status, "created");
+  let health = await ok(f.admin, f.path + "/operations");
+  assert.equal(health.backups.length, 1);
+  const second = await ok(f.admin, f.path + "/process", "POST", {
+    version: processed.state.version,
+  });
+  assert.equal(second.state.operations.snapshotStatus.status, "recent");
+  health = await ok(f.admin, f.path + "/operations");
+  assert.equal(health.backups.length, 1);
+  const backup = health.backups[0];
+  await env.DB.prepare(
+    "UPDATE lifecycle_backups SET created_at='2020-01-01T00:00:00.000Z' WHERE org_id=?",
+  )
+    .bind(f.org.id)
+    .run();
+  for (let i = 0; i < 9; i++)
+    await env.DB.prepare(
+      "INSERT INTO lifecycle_backups (id,org_id,object_key,sha256,summary_json,created_at) VALUES (?,?,?,?,?,'2020-01-01T00:00:00.000Z')",
+    )
+      .bind(
+        crypto.randomUUID(),
+        f.org.id,
+        "capacity-fixture-" + i,
+        backup.sha256,
+        JSON.stringify(backup.summary),
+      )
+      .run();
+  const full = await ok(f.admin, f.path + "/process", "POST", {
+    version: second.state.version,
+  });
+  assert.equal(full.state.operations.snapshotStatus.status, "capacity");
+  assert.equal((await ok(f.admin, f.path + "/operations")).backups.length, 10);
+  assert.ok(full.state.operations.lastTick);
 });

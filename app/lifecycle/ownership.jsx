@@ -88,22 +88,103 @@ export default function Ownership({
                   </td>
                   <td>
                     <span className="lc-pill">{p.status}</span>
+                    {p.status === "pending" && (
+                      <label className="lc-field">
+                        <span>Fictional result</span>
+                        <select
+                          aria-label={`Fictional result for ${p.name}`}
+                          value={p.scenario || "clear"}
+                          disabled={
+                            busy ||
+                            !canEdit ||
+                            ["completed", "awaiting_approval"].includes(
+                              c.workflow,
+                            )
+                          }
+                          onChange={(e) =>
+                            dispatch({
+                              type: "owner.configure",
+                              customerId: c.id,
+                              ownerId: p.id,
+                              scenario: e.target.value,
+                              reason,
+                            })
+                          }
+                        >
+                          <option value="clear">Clear specimen</option>
+                          <option value="match">Screening exception</option>
+                          <option value="missing">Missing specimen</option>
+                        </select>
+                      </label>
+                    )}
                   </td>
                   <td>
-                    {p.required && p.status !== "verified" && (
-                      <button
-                        className="lc-btn secondary"
-                        disabled={
-                          busy ||
-                          !canEdit ||
-                          c.workflow === "awaiting_customer" ||
-                          c.suppressed ||
-                          c.status === "Closed"
-                        }
-                        onClick={() => onOwner(p.id)}
-                      >
-                        Verify {p.name.split(" ")[0]}
-                      </button>
+                    {p.required &&
+                      ["pending", "needs_information"].includes(p.status) && (
+                        <button
+                          className="lc-btn secondary"
+                          disabled={
+                            busy ||
+                            !canEdit ||
+                            c.workflow === "awaiting_customer" ||
+                            c.suppressed ||
+                            c.status === "Closed"
+                          }
+                          onClick={() => onOwner(p.id)}
+                        >
+                          {p.status === "needs_information"
+                            ? "Supplement"
+                            : "Verify"}{" "}
+                          {p.name.split(" ")[0]}
+                        </button>
+                      )}
+                    {p.status === "needs_review" && (
+                      <div className="lc-stack">
+                        <p>
+                          Inspect the internal owner screening evidence in
+                          Checks & evidence.
+                        </p>
+                        <button
+                          className="lc-btn secondary"
+                          disabled={
+                            busy || !canEdit || c.reviewerId !== actor.id
+                          }
+                          onClick={() =>
+                            dispatch({
+                              type: "owner.resolve",
+                              customerId: c.id,
+                              ownerId: p.id,
+                              resolution: "false_positive",
+                              reason,
+                            })
+                          }
+                        >
+                          Clear fictional match
+                        </button>
+                        <button
+                          className="lc-text-button"
+                          disabled={
+                            busy || !canEdit || c.reviewerId !== actor.id
+                          }
+                          onClick={() =>
+                            dispatch({
+                              type: "owner.resolve",
+                              customerId: c.id,
+                              ownerId: p.id,
+                              resolution: "confirmed",
+                              reason,
+                            })
+                          }
+                        >
+                          Confirm fictional match
+                        </button>
+                      </div>
+                    )}
+                    {p.resolution && (
+                      <small>
+                        {p.resolution.result.replaceAll("_", " ")} ·{" "}
+                        {p.resolution.actor.label}
+                      </small>
                     )}
                   </td>
                 </tr>
@@ -113,8 +194,10 @@ export default function Ownership({
         </div>
         <p className="lc-muted">
           Submit the company first, then complete each person’s separate
-          synthetic identity and screening journey. No registry lookup or real
-          identity verification occurs.
+          synthetic identity and screening journey. Choose a fixed missing-data
+          or screening exception before a person submits. Unresolved people
+          block the company; screening dispositions need the assigned analyst.
+          No registry lookup or real identity verification occurs.
         </p>
       </section>
       <section className="lc-card">

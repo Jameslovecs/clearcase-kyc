@@ -6,6 +6,7 @@ import {
 } from "../../lib/lifecycle-operations.mjs";
 import { answerQuestion } from "../../lib/case-assistant.mjs";
 import { inspectRecovery } from "../../lib/recovery.mjs";
+import PrivacyFulfillment from "./privacy";
 const human = (v) => String(v || "—").replaceAll("_", " ");
 const when = (v) => (v ? new Date(v).toLocaleString("en") : "Not yet");
 const reason =
@@ -37,6 +38,11 @@ export function Operations({
   const [health, setHealth] = useState(null),
     [error, setError] = useState(""),
     [result, setResult] = useState(null),
+    [restoreUrl, setRestoreUrl] = useState(""),
+    [restoreName, setRestoreName] = useState("Recovery rehearsal"),
+    [restoreReason, setRestoreReason] = useState(
+      "Validating recovery into an isolated fictional workspace.",
+    ),
     [working, setWorking] = useState(false);
   const admin = actor.role === "admin",
     ops = state.operations;
@@ -51,13 +57,18 @@ export function Operations({
   useEffect(() => {
     load();
   }, [orgId, state.version]);
-  async function backup(path = "backups", method = "POST") {
+  async function backup(path = "backups", method = "POST", data = {}) {
     setWorking(true);
     setError("");
     try {
-      const d = await request(path, {}, method);
+      const d = await request(
+        path,
+        { version: state.version, ...data },
+        method,
+      );
       if (d.state) onState(d.state);
       setResult(d.summary || { deleted: true });
+      if (d.url) setRestoreUrl(d.url);
       await load();
     } catch (e) {
       setError(e.message);
@@ -71,6 +82,36 @@ export function Operations({
   ];
   return (
     <div className="lc-stack">
+      {state.recovery && (
+        <section className="lc-card">
+          <h2>Restored workspace</h2>
+          <p>{state.recovery.scope}</p>
+          <p>
+            {state.recovery.approvalHold
+              ? "Automatic approvals and scheduled processing are held until a different authorized teammate accepts the recovery. Historical policies and decisions retain their original values."
+              : "Recovery accepted by a separate teammate. Scheduled processing still requires an administrator to opt in."}
+          </p>
+          {state.recovery.approvalHold && (
+            <button
+              className="lc-btn secondary"
+              disabled={
+                busy ||
+                !["admin", "approver"].includes(actor.role) ||
+                state.recovery.restoredBy.id === actor.id
+              }
+              onClick={() =>
+                dispatch({ type: "recovery.activate", reason: restoreReason })
+              }
+            >
+              Accept recovered workspace
+            </button>
+          )}
+          <p className="lc-muted">
+            Reassign open cases and invite only the teammates who need access
+            from the manual workspace.
+          </p>
+        </section>
+      )}
       <section className="lc-card">
         <div className="lc-section-head">
           <div>
@@ -123,7 +164,7 @@ export function Operations({
             <input
               type="checkbox"
               checked={ops.automatic}
-              disabled={!admin || busy}
+              disabled={!admin || busy || !!state.recovery?.approvalHold}
               onChange={(e) =>
                 dispatch({
                   type: "operations.configure",
@@ -344,8 +385,8 @@ export function Operations({
           <div>
             <h2>Recovery rehearsal</h2>
             <p>
-              Validate a snapshot in isolation. The current workspace and audit
-              are never overwritten.
+              Verify a private snapshot, then restore a usable copy into a new
+              workspace. The source workspace and audit are preserved.
             </p>
           </div>
           {orgId ? (
@@ -377,6 +418,60 @@ export function Operations({
         )}
         {orgId ? (
           <>
+            <label className="lc-check">
+              <input
+                type="checkbox"
+                checked={!!ops.automaticSnapshots}
+                disabled={!admin || busy}
+                onChange={(e) =>
+                  dispatch({
+                    type: "operations.configure",
+                    automaticSnapshots: e.target.checked,
+                  })
+                }
+              />
+              Create a daily snapshot before processing this saved fictional
+              workspace
+            </label>
+            <p className="lc-muted">
+              Runs when the processor runs, at most once per 24 hours. Enable
+              hourly processing above for unattended snapshots. Ten snapshots
+              are retained; creation pauses at capacity, with no automatic
+              deletion.
+            </p>
+            {ops.snapshotStatus && (
+              <p
+                className={
+                  ops.snapshotStatus.status === "capacity"
+                    ? "lc-callout"
+                    : "lc-muted"
+                }
+              >
+                Last backup check: {human(ops.snapshotStatus.status)} ·{" "}
+                {when(ops.snapshotStatus.at)}
+                {ops.snapshotStatus.status === "capacity"
+                  ? ". Export and remove an older snapshot to resume."
+                  : ""}
+              </p>
+            )}
+            <div className="lc-form-grid">
+              <label className="lc-field">
+                Recovery workspace name
+                <input
+                  value={restoreName}
+                  maxLength={80}
+                  onChange={(e) => setRestoreName(e.target.value)}
+                />
+              </label>
+              <label className="lc-field">
+                Recovery reason
+                <input
+                  value={restoreReason}
+                  maxLength={1500}
+                  onChange={(e) => setRestoreReason(e.target.value)}
+                />
+              </label>
+            </div>
             {health?.backups.map((b) => (
               <div className="lc-notification" key={b.id}>
                 <div className="lc-section-head">
@@ -395,6 +490,23 @@ export function Operations({
                       onClick={() => backup(`backups/${b.id}/verify`)}
                     >
                       Verify restore
+                    </button>
+                    <button
+                      className="lc-btn secondary"
+                      disabled={
+                        !admin ||
+                        working ||
+                        restoreName.trim().length < 2 ||
+                        restoreReason.trim().length < 10
+                      }
+                      onClick={() =>
+                        backup(`backups/${b.id}/restore`, "POST", {
+                          name: restoreName,
+                          reason: restoreReason,
+                        })
+                      }
+                    >
+                      Restore to new workspace
                     </button>
                     <a
                       className="lc-text-button"
@@ -416,8 +528,17 @@ export function Operations({
             <p className="lc-muted">
               Private R2 objects, workspace authorization and SHA-256 round-trip
               checks. These snapshots cover the fictional lifecycle state; they
-              do not back up the separate manual evidence store.
+              do not back up the separate manual evidence store. Recovery copies
+              no credentials or team access. Assignments are cleared; automatic
+              processing and approvals are disabled. Pending deliveries are
+              cancelled. Recovery workspaces count toward the three-workspace
+              pilot limit.
             </p>
+            {restoreUrl && (
+              <a className="lc-btn" href={restoreUrl}>
+                Open restored workspace
+              </a>
+            )}
           </>
         ) : (
           <label className="lc-field">
@@ -812,8 +933,10 @@ export function ReportsPrivacy({ state, actor, dispatch, busy, open }) {
         <h2>Privacy & offboarding</h2>
         <p>
           Rehearse data requests, legal holds and retention gates. The five-year
-          duration is illustrative and needs counsel review. Erasure is a
-          preview; immutable audit records are retained.
+          duration is illustrative and needs counsel review. Prepare a safe
+          access response, apply fixed fictional corrections, or minimize a
+          retained working record. Audit, past decisions and backups remain
+          retained.
         </p>
         <label className="lc-field">
           Customer
@@ -882,6 +1005,20 @@ export function ReportsPrivacy({ state, actor, dispatch, busy, open }) {
               >
                 Close relationship
               </button>
+              {c.status === "Closed" && c.retention?.dueAt > state.clock && (
+                <button
+                  className="lc-btn secondary"
+                  disabled={busy || actor.role !== "admin"}
+                  onClick={() =>
+                    dispatch({
+                      type: "operations.tick",
+                      until: c.retention.dueAt,
+                    })
+                  }
+                >
+                  Advance fictional workspace to retention deadline
+                </button>
+              )}
               <button
                 className="lc-btn secondary"
                 onClick={() =>
@@ -961,6 +1098,15 @@ export function ReportsPrivacy({ state, actor, dispatch, busy, open }) {
               Review retention and record outcome
             </button>
           )}
+          <PrivacyFulfillment
+            request={r}
+            customer={state.customers.find((c) => c.id === r.customerId)}
+            actor={actor}
+            dispatch={dispatch}
+            busy={busy}
+            reason={note}
+            save={save}
+          />
         </section>
       ))}
     </div>

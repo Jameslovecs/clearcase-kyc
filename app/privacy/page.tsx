@@ -89,10 +89,14 @@ export default function Privacy() {
         access, correction, retention, deletion or other privacy requests. An
         administrator can revoke teammate access immediately; this does not
         erase historical records. The fictional lifecycle includes
-        privacy-request review, legal holds and retention gates, but never
-        executes real erasure. Private lifecycle snapshots may be created by
-        administrators and validated in isolation; they do not include the
-        manual workspace’s uploaded files.
+        access-response preparation, independently executed fixed corrections,
+        legal holds and retention gates. Its working-record minimization removes
+        current fictional fields and revokes hosted links, but retains audit,
+        historical decisions, snapshots and previous exports. It is explicitly
+        partial, not completed erasure. Administrators may create private
+        lifecycle snapshots or enable daily snapshots during processing. These
+        can restore a separate workspace with an independent acceptance hold;
+        they do not include the manual workspace’s uploaded files.
       </p>
       <h2>What the pilot can and cannot do</h2>
       <ul>

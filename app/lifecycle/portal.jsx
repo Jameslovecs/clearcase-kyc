@@ -18,12 +18,14 @@ export default function CustomerPortal({
   readOnlyMessage = "Switch to the fictional Customer role to submit this journey.",
 }) {
   const [consent, setConsent] = useState(false),
+    [videoConsent, setVideoConsent] = useState(false),
     [step, setStep] = useState(0),
     [locale, setLocale] = useState(c.locale || c.brand.locale || "en"),
     [ready, setReady] = useState(false);
   const key = `clearcase.portal-progress:${c.id}:${c.ownerId || "customer"} g${c.requestVersion || 0}:${c.step}`;
   useEffect(() => {
     setConsent(false);
+    setVideoConsent(false);
     setStep(0);
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) || "null");
@@ -70,6 +72,14 @@ export default function CustomerPortal({
         </select>
       </label>
       <div className="lc-callout">{t.notice}</div>
+      {c.video && (
+        <div className="lc-callout" lang="en">
+          {c.video.notice}{" "}
+          {isResult && c.video.status === "waiting_for_operator"
+            ? "The assigned operator will complete this step. You can return to this link to check progress."
+            : "After submission, an assigned operator reviews the scripted session."}
+        </div>
+      )}
       {isResult ? (
         <div className="lc-portal-result">
           {c.customerStatus === "Approved" ? (
@@ -128,7 +138,11 @@ export default function CustomerPortal({
                   <strong>
                     {identityLabel(c)} · {t.simulated}
                   </strong>
-                  <p>{t.provider}</p>
+                  <p>
+                    {c.identityMethod === "video"
+                      ? "An assigned operator inspects scripted observations after you submit. No identity result is created until that inspection is complete."
+                      : t.provider}
+                  </p>
                 </div>
                 <span className="lc-pill">{t.specimen}</span>
               </div>
@@ -161,6 +175,17 @@ export default function CustomerPortal({
               <a href="/privacy" target="_blank" rel="noreferrer">
                 {t.privacy}
               </a>
+              {c.identityMethod === "video" && c.step === "onboarding" && (
+                <label className="lc-check" lang="en">
+                  <input
+                    type="checkbox"
+                    checked={videoConsent}
+                    onChange={(e) => setVideoConsent(e.target.checked)}
+                  />
+                  I consent to the fictional video rehearsal. No camera,
+                  microphone or recording is used.
+                </label>
+              )}
             </div>
           )}
           {error && (
@@ -185,8 +210,15 @@ export default function CustomerPortal({
             ) : (
               <button
                 className="lc-btn"
-                disabled={!consent || busy || readOnly}
-                onClick={() => onSubmit({ consent, locale })}
+                disabled={
+                  !consent ||
+                  busy ||
+                  readOnly ||
+                  (c.identityMethod === "video" &&
+                    c.step === "onboarding" &&
+                    !videoConsent)
+                }
+                onClick={() => onSubmit({ consent, locale, videoConsent })}
               >
                 {busy ? t.submitting : t.submit}
               </button>

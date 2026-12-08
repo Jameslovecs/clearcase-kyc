@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Clearcase fictional lifecycle API",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "description": "Test-mode only. No real customer data, real identity checks or external webhook delivery. Keys are organization-scoped and expire after 30 days. Writes are limited to 60/minute per credential."
   },
   "servers": [
@@ -76,8 +76,10 @@
                     "enum": [
                       "myinfo",
                       "document_liveness",
-                      "eidas"
-                    ]
+                      "eidas",
+                      "video"
+                    ],
+                    "description": "SG: myinfo or document_liveness. LU: document_liveness, eidas, or video (scripted attended review; never a camera call)."
                   }
                 },
                 "required": [

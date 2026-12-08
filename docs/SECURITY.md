@@ -74,3 +74,20 @@ Test API keys expire after 30 days, can be revoked, and only access their own or
 The public demo is browser-local and mutable by the browser owner. Saved rehearsal event rows have append-only SQL triggers, but state is a bounded aggregate and privileged database operators are not prevented from tampering. Do not characterize it as immutable regulatory archival storage. An opt-in background job processes fictional refreshes and durable retries. HMAC signatures, timestamp checks and unique receipts are real; all receivers and email/SMS/push destinations are internal mocks. No external delivery or real account restriction occurs. Actor timestamps use the displayed demo clock; server audit rows also retain actual commit timestamps.
 
 No tenant regional placement guarantee is made. Production requires a reviewed architecture, verified regional storage, counsel-reviewed packs, provider contracts, stronger customer authentication, reviewed policy governance, real retention/deletion, external authenticated delivery and independent security/recovery validation. The demo implements proposals, legal-hold gates, scheduler controls and isolated fictional restore checks; those do not certify live operations.
+
+## Release 0.5 operational controls
+
+- Video simulation never calls media devices, uploads recordings or creates a real biometric verdict. Only the assigned analyst can finish their session; failed/incomplete scenes block identity completion. Evidence and decision snapshots retain all attempts.
+- Owner portals are scoped to the person, parent cycle and owner request revision. Internal screening evidence is excluded. Exceptions require staff dispositions or a fresh supplemental submission.
+- Privacy corrections and partial redaction require a different authorized actor from the requester. Redaction rechecks retention/holds at execution and revokes customer credentials in the same D1 transaction. Immutable audit, historical decisions and backups are deliberately retained. It is not complete erasure.
+- Restore validates the private snapshot hash and structure, then creates a separate tenant and audit atomically with source version checking. No source record is overwritten and no credentials or teammate memberships are copied. Historical policy values are preserved. Automatic approval and scheduling remain held until a different authorized teammate accepts recovery.
+- Opt-in daily snapshots use actual wall-clock time and pause at ten snapshots rather than deleting retained copies. They cover fictional lifecycle state only. The existing scheduler runs on opted-in workspaces; recovery does not opt in by itself.
+- The sample server SDK blocks redirects, supports cancellation and bounded retries, and keeps a stable idempotency/event ID across attempts. The browser handoff validates origin/path/fragment and receives no API key. This is not a certified mobile or embedded camera SDK.
+
+### Operator procedure
+
+Before a demonstration, run the test suite and inspect the scheduler heartbeat and queue. Investigate repeated retry/dead-letter failures before requeueing. For a suspect credential, revoke that key/link in Integrations and inspect the affected workspace's immutable events. For a suspect teammate, use Team & access to deactivate access; historical actions remain attributable.
+
+Before a recovery drill, create and verify a private snapshot and note its hash. Restore to a new workspace, compare evidence/decision/event counts, invite the intended recovery reviewer, and record independent acceptance before enabling automation. Do not delete the source workspace or treat this exercise as proof of full manual-store recovery. The application signing/encryption secret protects existing idempotency responses: do not replace it casually; planned rotation needs a key-version migration and recovery rehearsal.
+
+This procedure supports a pilot operator. It does not replace organization-approved incident response, access certification, an independent security assessment, regional hosting or live-provider acceptance.

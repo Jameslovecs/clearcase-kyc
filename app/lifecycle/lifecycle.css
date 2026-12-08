@@ -1929,3 +1929,28 @@
     max-height: none;
   }
 }
+.lc-video-scene {
+  padding: 1.3rem;
+  border: 1px solid var(--border, #dfe4eb);
+  border-radius: 14px;
+  background: #f4f7fc;
+  display: grid;
+  gap: 1rem;
+}
+.lc-video-specimen {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+}
+.lc-video-specimen > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  background: #24354f;
+  color: white;
+  border-radius: 50%;
+  font-size: 1.4rem;
+}

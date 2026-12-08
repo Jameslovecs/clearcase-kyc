@@ -18,6 +18,8 @@ Open **Policies & rules**, sign a test policy, then start a customer journey. Tr
 
 For cross-device testing, sign in, create a team workspace, then open its **Lifecycle rehearsal**. Saved team roles are enforced on the server; customer links and scoped test API keys work against that workspace. See the [complete presentation script and scope](docs/LIFECYCLE-DEMO.md).
 
+Release **0.5** adds attended-video rehearsal with failed/retried sessions, merchant-owner exceptions, prepared access responses, independent profile corrections, partial working-record redaction, daily private snapshots and recovery into a new isolated workspace. The server SDK now includes bounded retries, timeouts, cancellation, pagination and decision polling, with a trusted-origin browser handoff. Start from **Try video review** or **Try owner verification** on the overview. No paid service, camera, microphone or real verification provider is used.
+
 ## Start using the manual case workspace
 
 Use three distinct sign-in accounts for a full trial: an administrator/reviewer, an approver, and an applicant. Start with fictional documents until your organization has assessed the [pilot limitations](docs/SECURITY.md#remaining-production-work).

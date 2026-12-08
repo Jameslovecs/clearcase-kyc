@@ -50,18 +50,53 @@ export default function Onboarding() {
       setBusy(false);
     }
   }
+  async function refresh() {
+    setBusy(true);
+    setError("");
+    try {
+      setCustomer((await request(token)).customer);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <main className="lc lc-hosted">
       <a className="lc-wordmark" href="/">
         Clearcase
       </a>
       {customer ? (
-        <CustomerPortal
-          customer={customer}
-          onSubmit={submit}
-          busy={busy}
-          error={error}
-        />
+        <div className="lc-stack">
+          <CustomerPortal
+            customer={customer}
+            onSubmit={submit}
+            busy={busy}
+            error={error}
+          />
+          <div className="lc-actions">
+            <button
+              className="lc-btn secondary"
+              disabled={busy}
+              onClick={refresh}
+            >
+              Refresh status
+            </button>
+            <button
+              className="lc-text-button"
+              onClick={() => {
+                sessionStorage.removeItem("clearcase.portal-session");
+                setToken("");
+                setCustomer(null);
+                setError(
+                  "This customer session was closed on this device. Reopen the original private link to return.",
+                );
+              }}
+            >
+              Close session on this device
+            </button>
+          </div>
+        </div>
       ) : (
         <div className="lc-card">
           <h1>

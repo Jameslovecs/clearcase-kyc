@@ -49,6 +49,8 @@ import Ownership from "./ownership";
 import Coverage from "./coverage";
 import Playground from "./playground";
 import CustomerPortal from "./portal";
+import VideoReview from "./video";
+import { videoReady } from "../../lib/video-review.mjs";
 import "./lifecycle.css";
 
 const STORAGE = "clearcase.lifecycle.v1";
@@ -591,6 +593,12 @@ export default function Lifecycle() {
           {DEMO_NOTICE}
         </div>
         <main className="lc-content">
+          {state.recovery?.approvalHold && (
+            <div className="lc-callout">
+              Recovered workspace · automatic approvals and scheduled processing
+              are held for independent acceptance in Operations & recovery.
+            </div>
+          )}
           {error && (
             <div className="lc-error" role="alert">
               {error}
@@ -1105,6 +1113,48 @@ export default function Lifecycle() {
                       ))}
                     </div>
                   </section>
+                  <section className="lc-card">
+                    <h2>Explore the advanced workflows</h2>
+                    <p>
+                      Run an attended-video rehearsal, investigate an owner
+                      exception, or practice recovery and privacy operations.
+                      Every check uses fixed fictional evidence.
+                    </p>
+                    <div className="lc-actions">
+                      <button
+                        className="lc-btn secondary"
+                        disabled={!!orgId && !canCreate}
+                        onClick={() => {
+                          if (!orgId) setActor(PERSONAS.admin);
+                          setRegion("LU");
+                          setIdentityMethod("video");
+                          setScenario("clean");
+                          setModal("create");
+                        }}
+                      >
+                        Try video review
+                      </button>
+                      <button
+                        className="lc-btn secondary"
+                        disabled={!!orgId && !canCreate}
+                        onClick={() => {
+                          if (!orgId) setActor(PERSONAS.admin);
+                          setRegion("SG");
+                          setIdentityMethod("default");
+                          setScenario("merchant");
+                          setModal("create");
+                        }}
+                      >
+                        Try owner verification
+                      </button>
+                      <button
+                        className="lc-text-button"
+                        onClick={() => nav("operations")}
+                      >
+                        Open recovery tools
+                      </button>
+                    </div>
+                  </section>
                   <div className="lc-two-col">
                     <section className="lc-card">
                       <div className="lc-section-head">
@@ -1326,6 +1376,11 @@ export default function Lifecycle() {
                   eIDAS digital identity · alternative
                 </option>
               )}
+              {region === "LU" && (
+                <option value="video">
+                  Attended video · scripted operator review
+                </option>
+              )}
             </select>
           </label>
           <div className="lc-scenarios">
@@ -1344,6 +1399,13 @@ export default function Lifecycle() {
               </button>
             ))}
           </div>
+          {identityMethod === "video" && (
+            <p className="lc-callout">
+              Video journeys always require an assigned operator and separate
+              approval, including the straightforward scenario. A scripted
+              result replaces live video.
+            </p>
+          )}
           {activePolicy(state, region).status !== "approved" && (
             <div className="lc-callout">
               This jurisdiction’s policy is still a draft. Automatic approval is
@@ -1629,6 +1691,14 @@ function ReviewPanel({
             </p>
           )}
         </section>
+        {c.identityMethod === "video" && (
+          <VideoReview
+            customer={c}
+            actor={actor}
+            busy={busy}
+            dispatch={dispatch}
+          />
+        )}
         {c.workflow !== "completed" && c.workflow !== "awaiting_customer" && (
           <section className="lc-card">
             <h2>Investigation</h2>
@@ -1899,8 +1969,8 @@ function ReviewPanel({
         <ul className="lc-requirements">
           {[
             [
-              !c.providerDown && c.checks.length > 0,
-              "Identity provider completed",
+              !c.providerDown && videoReady(c) && c.checks.length > 0,
+              "Identity inspection completed",
             ],
             [
               c.hit !== "open" && c.checks.length > 0,

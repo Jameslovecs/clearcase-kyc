@@ -1,5 +1,22 @@
 # Validation record
 
+## Readiness release 0.5 · December 8, 2026
+
+**92 automated tests pass**: 60 unit/state/SDK tests and 32 Miniflare D1/R2 integration tests. TypeScript validation passes and the runtime dependency audit reports zero known vulnerabilities. No schema migration or dependency was added.
+
+New checks cover explicit video consent, fixed scenario outcomes, incomplete/failed attempts, assigned operators, safe interruption after reassignment, retained evidence and separate approval; safe access packages, independent correction, retention rechecks, partial redaction and atomic link revocation; owner exceptions and request-revision scoping; recovery corruption rejection, tenant isolation, absence of inherited credentials/memberships, source preservation, independent acceptance and unchanged historical policies; daily backup deduplication/capacity; and bounded SDK retries, cancellation, timeouts, pagination, redirect protection and trusted-origin handoff.
+
+Actual in-app browser checks on the local application:
+
+- Luxembourg video consent, an interrupted attempt followed by a clear retry, four-observation checklist, analyst completion and independent MLRO approval.
+- Access request review, preparation and a real downloaded JSON response. The downloaded file was inspected for allowed fields and absence of internal findings. Correction is disabled for its requester; switching to another fictional authorized actor applies it and reopens review.
+- Saved workspace daily-snapshot opt-in and processor freshness, a new private snapshot containing two customers/six evidence records/two decisions, restore verification, and restoration to a separate usable workspace. The new workspace shows the recovery hold and blocks self-acceptance.
+- The original manual root case link still opens its two private files, retained nine-event history, existing applicant and distinct reviewer/approver assignments.
+
+The browser used one local development account for saved-workspace checks. Separate real principals and unauthorized organizations are exercised through the actual server handler in isolated D1/R2 integration tests. No live multi-account OAuth/device acceptance, paid provider, real video capture, full erasure, legal correctness, regional residency, external delivery, independent penetration test or complete manual-store disaster recovery was verified. Partial redaction is tested with disposable automated fixtures, not by deleting user records in the browser.
+
+Production publication and live smoke checks are recorded after deployment below.
+
 ## Operational release 0.4 · December 8, 2026
 
 **72 automated tests pass** (46 unit/state-machine tests and 26 Miniflare D1/R2 integration tests), along with TypeScript validation and the production build. The runtime dependency audit reports zero known vulnerabilities. Migration 0004 applied additively to the existing local database; earlier case data remains readable.

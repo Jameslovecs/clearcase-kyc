@@ -52,18 +52,18 @@ Response includes `id`, `hosted_url`, `expires_at` and `mode: test`.
 
 - `GET /api/v1/sessions/:id` returns the neutral, tenant-scoped status.
 - `GET /api/v1/events` returns test events with stable IDs; consumers must deduplicate by ID.
-- Session creation accepts only `mode`, `region`, `scenario` and optional `identity_method` (`myinfo` or `document_liveness` for SG; `document_liveness` or `eidas` for LU). Extra personal-data fields or live mode are rejected.
+- Session creation accepts only `mode`, `region`, `scenario` and optional `identity_method` (`myinfo` or `document_liveness` for SG; `document_liveness`, `eidas`, or scripted `video` for LU). Extra personal-data fields or live mode are rejected.
 - API requests authenticate with `Authorization: Bearer ...`. Do not embed keys in browser bundles or commit them.
-- Session creation is not idempotent: if a response is uncertain, reconcile the session in the workspace before retrying. Production API work must add idempotent creation.
+- Supply a stable `Idempotency-Key` to safely retry session creation for 24 hours. The SDK creates one automatically if omitted; supply your own stable business request ID for recovery across process restarts.
 - Events support a paginated pull API and a signed internal mock receiver. No external webhook endpoint is contacted.
 
 ## Scope against Ellen's proposal
 
 Working now: staff interface; branded fictional customer onboarding/refresh; saved test sessions and hosted links; test REST API; draft/signed versioned policies; deterministic scoring; clean-case automatic test decisions; exception/EDD review; distinct approval; immutable decision snapshots; monitoring triggers; accelerated refresh timers; notification/outbox previews; tenant isolation; test credential expiration/revocation; audit export. Existing private manual evidence handling remains available separately.
 
-Not connected or certified: real providers, counsel-reviewed legal rules, regional residency, enterprise SSO/MFA, malware scanning, external delivery, real erasure, video onboarding and independent production security/recovery validation. See the current [item-by-item comparison](PROPOSAL-ALIGNMENT.md).
+Not connected or certified: real providers, counsel-reviewed legal rules, regional residency, enterprise SSO/MFA, malware scanning, external delivery, full erasure, live video services and independent production security/recovery validation. See the current [item-by-item comparison](PROPOSAL-ALIGNMENT.md).
 
-These boundaries are also visible in **Launch readiness**, the public homepage and the privacy notice. No paid services are enabled and no real documents can be submitted to the lifecycle demo.
+These boundaries are also visible in **Proposal coverage**, the public homepage and the privacy notice. No paid services are enabled and no real documents can be submitted to the lifecycle demo.
 
 ## Release 0.4 additions
 
@@ -80,3 +80,27 @@ Use [Proposal alignment](PROPOSAL-ALIGNMENT.md) for the current complete scope a
 `POST /api/v1/sessions` accepts `Idempotency-Key` (8–100 letters/digits/_.:-). The same key and payload returns the same session for 24 hours; a changed payload returns 409. The replay response is encrypted at rest because it includes a bearer URL. Revocation still invalidates that URL. Expiry is evaluated by wall-clock time, independently of the demo clock.
 
 `POST /api/v1/events` accepts only `{mode:"test",customer_id,signal,source_event_id}`. Signals: `device_change`, `transaction_spike`, `ownership_change`, `screening`, `profile_change`. IDs are unique per workspace and repeated payloads are deduplicated. `GET /api/v1/events?limit=50&after=<event-id>` returns `next_cursor` until exhausted. See [OpenAPI](../public/openapi.json) and [examples](../examples/README.md).
+
+## Release 0.5: video, owner exceptions, privacy and recovery
+
+### Attended video
+
+From Overview select **Try video review** (Luxembourg). Complete the fictional customer journey and both consent boxes. In **Investigation & decision**, act as Analyst, save different analyst/approver assignments, choose **Connection interrupted**, enter an operator rationale and start. Inspect all four observations and record the scripted result. Approval stays blocked. Start a **Clear fictional session**, inspect its observations and record the result. Complete the analyst review, switch to MLRO and independently approve. Both attempts are retained in evidence and the decision snapshot. No camera, microphone or recording is requested. Scenario selection cannot override the scripted outcome.
+
+### Owner exceptions
+
+Select **Try owner verification**, submit the company, then open **Ownership & people**. Before an owner submits, choose **Screening exception** or **Missing specimen**. Each result is fixed fictional data. A screening exception needs the assigned analyst to inspect internal evidence and clear or confirm it; the owner sees only a neutral status. A missing specimen needs a fresh supplemental owner link. Old unused links become stale when an owner request changes. Incomplete required people block the company. Confirming a fictional owner match prohibits the fictional parent company.
+
+### Privacy fulfillment
+
+In **Reports & privacy**, select a customer and open an Access request. Review it, prepare the response and download the safe fictional package. It excludes internal investigation and screening notes, staff assignments and third-party owner records. No external delivery occurs.
+
+For a Correction request, a different Administrator/MLRO must execute a fixed fictional correction. It reopens review and preserves prior decision snapshots. For Erasure, close the relationship first. Holds and the illustrative five-year retention block execution. An Administrator can explicitly advance the **entire fictional workspace clock** to the selected retention deadline; this may also advance other simulated reviews. Reconsider and review the request, then use a different authorized actor to acknowledge retained data and minimize the working record. Current profile/evidence are removed and saved hosted links revoked, while audit, decision snapshots and backups remain. The result is **Partially fulfilled**, never full erasure.
+
+### Recovery
+
+In a saved team's **Operations & recovery**, enable daily snapshots if desired. Snapshots run before processing, at most once per actual 24-hour period; enable hourly processing for unattended runs. At ten snapshots, creation pauses until an administrator exports/removes one. No automatic backup deletion occurs.
+
+Create a private snapshot, verify it, then **Restore to new workspace** with a name and reason. A distinct workspace is created atomically, with only the restoring administrator as a member. Historical evidence and policies are retained, while credentials and memberships are not copied. Pending deliveries are cancelled, assignments cleared, scheduled proposals cancelled and automatic approval/processing held. Invite a different Administrator or Approver through the manual workspace to accept the recovery, then reassign open cases and explicitly opt in to scheduling. Recovery workspaces count toward the three-workspace pilot limit. Source case history is preserved; a recovery audit event links to the new workspace.
+
+This restores fictional lifecycle data, not the separate manual database/evidence files or an infrastructure outage. Do not claim a production RPO/RTO from this drill.

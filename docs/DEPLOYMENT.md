@@ -77,3 +77,9 @@ GitHub Actions standard runners in public repositories are documented as free: h
 Rotation: changing the scheduler key requires updating both Sites and GitHub and redeploying. Changing the application key invalidates encrypted idempotency replay records and receiver key derivations; use a planned overlap/key-version migration for real integrations. This prototype has no real external receiver keys to rotate.
 
 Recovery snapshots contain fictional lifecycle state (including staff audit authorship), so keep exports private. R2 objects are accessible only through administrator-scoped routes. SHA-256 verifies object integrity before JSON reconstruction. Verification never overwrites current data. Snapshots are not automatic full database/object backups; organization metadata, memberships, credentials and manual document binaries need a separate disaster-recovery design.
+
+## Release 0.5 upgrade
+
+No new database migration, dependency, paid service or secret is required. Existing migration 0004 and the same D1/R2 bindings are retained. New video/privacy/recovery fields are backward-compatible additions to the fictional lifecycle aggregate. Existing manual cases and earlier browser storage keys are unchanged.
+
+The hourly workflow also supports opt-in daily private snapshots; no extra scheduler secret or workflow is needed. Snapshot frequency uses wall-clock time, not the accelerated demo clock. Capacity is ten snapshots per workspace; snapshots pause at capacity. Restored workspaces begin with scheduling disabled and an independent acceptance hold. Full manual D1/R2 disaster recovery and complete erasure are not part of this upgrade.

@@ -15,7 +15,7 @@ Actual in-app browser checks on the local application:
 
 The browser used one local development account for saved-workspace checks. Separate real principals and unauthorized organizations are exercised through the actual server handler in isolated D1/R2 integration tests. No live multi-account OAuth/device acceptance, paid provider, real video capture, full erasure, legal correctness, regional residency, external delivery, independent penetration test or complete manual-store disaster recovery was verified. Partial redaction is tested with disposable automated fixtures, not by deleting user records in the browser.
 
-Production publication and live smoke checks are recorded after deployment below.
+The production build, public publication and GitHub CI succeeded. Live acceptance outcomes are recorded at the end of this document.
 
 ## Operational release 0.4 · December 8, 2026
 
@@ -128,3 +128,16 @@ Published Sites version **5** from application commit `db6299b45ef73222085319102
 - The public entry and OpenAPI contract return 200. Anonymous session identity is null, including when forged identity headers are supplied. Workspace, portal, events and scheduler requests without their required credentials are rejected. Protected API responses retain private/no-store cache headers.
 
 Still unverified: live authenticated multi-account/device workflows, real providers and external delivery, legal correctness, regional residence, enterprise authentication controls, independent penetration testing and full-store disaster recovery. These are explicitly listed in the proposal comparison and product coverage screen.
+
+
+## Release 0.5 publication and live acceptance · December 8, 2026
+
+- Published Site version **6** from application commit `29089479eed6c5663e97a5fafcefd7bee123173d` at **12:13 PM America/Los_Angeles**. The existing public URL remains https://clearcase-kyc-james.jamesbonds520.chatgpt.site/.
+- Native deployment `appgdep_6b1864d067dc8191bde93f0d5081e57a` succeeded using the existing environment revision 1. No secrets were changed and no paid service was enabled.
+- [GitHub CI](https://github.com/Jameslovecs/clearcase-kyc/actions/runs/48151124855) passed dependency installation, all 92 tests, TypeScript validation, production build and runtime dependency audit. Source and packaged deployment scans found no configured local secret values or credential patterns.
+- The actual published browser flow completed a merchant case end to end: company submission; a Taylor screening exception with internal evidence inspection and analyst disposition; Riley missing specimen plus supplemental submission; Casey control-person verification; analyst review; separate MLRO approval; and retained audit/decision history. The final company status was Active.
+- The live audit view at **390 × 844 CSS pixels** had a 390-pixel document width and 358-pixel cards, with no page-level horizontal overflow. The temporary viewport override was reset. This is browser emulation, not a physical-device test.
+- Live root and OpenAPI returned HTTP 200 with API version 0.5.0. Anonymous and forged identity-header session requests remained unauthenticated. Anonymous saved-workspace access returned HTTP 401.
+- [Scheduled processor dispatch](https://github.com/Jameslovecs/clearcase-kyc/actions/runs/48151879957) passed against the updated live worker. Daily snapshots and their capacity behavior are verified in local D1/R2 integration tests; a live authenticated opt-in backup/restore drill is not claimed.
+
+The final published browser tab is left on Overview. Local test records were preserved, including the new isolated recovery workspace. The owned local development server was stopped. The production site remains live.

@@ -62,3 +62,11 @@ The server-backed release was published successfully at the existing public HTTP
 ## Not verified by this release
 
 Independent penetration testing, a real applicant's identity, live sanctions/PEP screening, malware scanning, regulatory policy correctness, actual concurrent employees on separate physical devices, disaster recovery, and production load/capacity. No claim of regulatory certification or tamper-proof infrastructure is made.
+
+## Published lifecycle smoke check
+
+Application commit `5790ac2d49c3e05f3ac17bcb113c2d9664d40a40` was published as Sites version 4 on December 8, 2026 at the unchanged HTTPS origin. [GitHub CI run 48133679221](https://github.com/Jameslovecs/clearcase-kyc/actions/runs/48133679221) completed successfully, including all 53 tests, TypeScript, the production build and runtime dependency audit.
+
+The actual browser opened the new live homepage and completed a no-login Singapore test-policy → fictional customer → synthetic evidence/consent → automatic approval → audit snapshot journey. The live endpoint checks returned anonymous `user: null`; a saved workspace, customer portal and test-events API returned 401 without their required credentials. Supplying forged platform identity headers still produced `user: null`. Private/no-store response headers were present.
+
+This confirms the published public flow and access boundary, not a live authenticated multi-account workflow. Saved hosted sessions were exercised locally against D1; a full real-account hosted sign-in/teammate/customer-link acceptance test remains outstanding. No live provider, regional residence, regulator interpretation, external delivery or real identity was verified.

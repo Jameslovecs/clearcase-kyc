@@ -400,3 +400,239 @@ test("new portal link handles evidence resubmission while old token cannot be re
   assert.equal(s.customers[0].gaps.length, 0);
   assert.equal(s.customers[0].workflow, "analyst_review");
 });
+
+test("idempotent API sessions replay the same encrypted response and reject conflicting requests", async () => {
+  env.CLEARCASE_APP_SECRET = crypto.randomUUID() + crypto.randomUUID();
+  const f = await fixture("idem"),
+    key = await ok(f.admin, f.path + "/keys", "POST", {
+      label: "Idempotency test",
+    }),
+    headers = {
+      Authorization: "Bearer " + key.token,
+      "Idempotency-Key": "onboarding-request-001",
+    };
+  const data = { mode: "test", region: "SG", scenario: "clean" };
+  const [a, b] = await Promise.all([
+    ok(null, "v1/sessions", "POST", data, headers),
+    ok(null, "v1/sessions", "POST", data, headers),
+  ]);
+  assert.deepEqual(a, b);
+  assert.equal(
+    (
+      await call(
+        null,
+        "v1/sessions",
+        "POST",
+        { ...data, scenario: "high" },
+        headers,
+      )
+    ).status,
+    409,
+  );
+  const row = await env.DB.prepare(
+    "SELECT * FROM lifecycle_requests WHERE org_id=?",
+  )
+    .bind(f.org.id)
+    .first();
+  assert.ok(!row.response_sealed.includes("cc_portal_"));
+  assert.ok(!row.response_sealed.includes(a.id));
+  const s = (await ok(f.admin, f.path)).state;
+  assert.equal(s.customers.length, 2);
+});
+test("unused portal links are scoped to request cycle and owner links cannot verify another person", async () => {
+  const f = await fixture("scope", "missing");
+  const stale = await ok(f.admin, f.path + "/portal", "POST", {
+    customerId: f.id,
+  });
+  await submit(f);
+  await f.command(f.reviewer, "information.request", {
+    customerId: f.id,
+    reason,
+  });
+  assert.equal(
+    (
+      await call(
+        null,
+        "lifecycle/portal",
+        "POST",
+        { consent: true },
+        { "X-Clearcase-Portal": stale.token },
+      )
+    ).status,
+    409,
+  );
+  const m = await fixture("owners", "merchant");
+  await submit(m);
+  const access = await ok(m.reviewer, m.path + "/portal", "POST", {
+    customerId: m.id,
+    ownerId: "taylor",
+  });
+  const result = await ok(
+    null,
+    "lifecycle/portal",
+    "POST",
+    { consent: true, ownerId: "riley" },
+    { "X-Clearcase-Portal": access.token },
+  );
+  assert.equal(result.customer.name, "Taylor Demo");
+  assert.equal(result.customer.customerStatus, "Approved");
+  const s = (await ok(m.admin, m.path)).state;
+  assert.equal(
+    s.customers[0].ownershipGraph.parties.find((p) => p.id === "riley").status,
+    "pending",
+  );
+  assert.equal(
+    (
+      await call(m.admin, m.path, "POST", {
+        version: s.version,
+        command: {
+          type: "owner.submit",
+          customerId: m.id,
+          ownerId: "riley",
+          consent: true,
+        },
+      })
+    ).status,
+    403,
+  );
+});
+test("durable delivery receipts survive reload and are never duplicated by processor replay", async () => {
+  const f = await fixture("delivery");
+  await submit(f);
+  let s = (await ok(f.admin, f.path)).state;
+  let processed = await ok(f.admin, f.path + "/process", "POST", {
+    version: s.version,
+  });
+  assert.equal(processed.state.mockInbox.length, 1);
+  assert.equal(processed.state.mockInbox[0].signatureVerified, true);
+  processed = await ok(f.admin, f.path + "/process", "POST", {
+    version: processed.state.version,
+  });
+  assert.equal(processed.state.mockInbox.length, 1);
+  const count = await env.DB.prepare(
+    "SELECT count(*) n FROM lifecycle_receipts WHERE org_id=?",
+  )
+    .bind(f.org.id)
+    .first();
+  assert.equal(count.n, 1);
+  assert.equal(
+    (
+      await call(f.viewer, f.path + "/process", "POST", {
+        version: processed.state.version,
+      })
+    ).status,
+    403,
+  );
+});
+test("monitoring API deduplicates source events, detects mismatches and paginates neutral outbound events", async () => {
+  const f = await fixture("feed");
+  await submit(f);
+  const key = await ok(f.admin, f.path + "/keys", "POST", {
+      label: "Monitor events",
+    }),
+    headers = { Authorization: "Bearer " + key.token };
+  const data = {
+    mode: "test",
+    customer_id: f.id,
+    signal: "device_change",
+    source_event_id: "source-event-001",
+  };
+  const a = await ok(null, "v1/events", "POST", data, headers),
+    b = await ok(null, "v1/events", "POST", data, headers);
+  assert.equal(a.id, b.id);
+  assert.equal(b.duplicate, true);
+  assert.equal(
+    (
+      await call(
+        null,
+        "v1/events",
+        "POST",
+        { ...data, signal: "screening" },
+        headers,
+      )
+    ).status,
+    409,
+  );
+  const first = await ok(null, "v1/events?limit=1", "GET", undefined, headers);
+  assert.equal(first.events.length, 1);
+  assert.ok(first.next_cursor);
+  const second = await ok(
+    null,
+    "v1/events?after=" + first.next_cursor,
+    "GET",
+    undefined,
+    headers,
+  );
+  assert.notEqual(second.events[0].id, first.events[0].id);
+  assert.ok(!JSON.stringify(second).includes("device_change"));
+});
+test("private snapshot checks integrity, validates an isolated restore and rejects cross-organization access", async () => {
+  const f = await fixture("backup");
+  await submit(f);
+  const created = await ok(f.admin, f.path + "/backups", "POST", {});
+  assert.equal(created.summary.customers, 1);
+  const checked = await ok(
+    f.admin,
+    f.path + "/backups/" + created.id + "/verify",
+    "POST",
+    {},
+  );
+  assert.equal(checked.summary.verified, true);
+  assert.equal(
+    (await call(who("backup-outsider"), f.path + "/backups/" + created.id))
+      .status,
+    404,
+  );
+  assert.equal(
+    (await call(f.viewer, f.path + "/backups/" + created.id)).status,
+    403,
+  );
+  const row = await env.DB.prepare("SELECT * FROM lifecycle_backups WHERE id=?")
+    .bind(created.id)
+    .first();
+  assert.ok(row.verified_at);
+  assert.ok(row.object_key.startsWith(f.org.id + "/"));
+  await env.BUCKET.put(row.object_key, '{"tampered":true}');
+  assert.equal(
+    (
+      await call(
+        f.admin,
+        f.path + "/backups/" + created.id + "/verify",
+        "POST",
+        {},
+      )
+    ).status,
+    422,
+  );
+  const current = (await ok(f.admin, f.path)).state;
+  assert.equal(current.customers[0].status, "Active");
+});
+test("background processor requires its own secret and skips workspaces without opt-in", async () => {
+  env.CLEARCASE_SCHEDULER_SECRET = crypto.randomUUID() + crypto.randomUUID();
+  const a = await fixture("cron-on"),
+    b = await fixture("cron-off");
+  await submit(a);
+  await submit(b);
+  await a.command(a.admin, "operations.configure", { automatic: true });
+  assert.equal((await call(null, "internal/tick", "POST", {})).status, 401);
+  const tick = await ok(
+    null,
+    "internal/tick",
+    "POST",
+    {},
+    {
+      Authorization: "Bearer " + env.CLEARCASE_SCHEDULER_SECRET,
+      Origin: "https://scheduler.test",
+    },
+  );
+  assert.equal(tick.processed, 1);
+  assert.equal(tick.failed, 0);
+  const stateA = (await ok(a.admin, a.path)).state,
+    stateB = (await ok(b.admin, b.path)).state;
+  assert.equal(stateA.mockInbox.length, 1);
+  assert.equal(stateB.mockInbox.length, 0);
+  assert.ok(stateA.operations.lastProcessedAt);
+  assert.ok(
+    (await ok(a.admin, a.path + "/operations")).scheduler.lastHeartbeat,
+  );
+});

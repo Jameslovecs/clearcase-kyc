@@ -1,0 +1,39 @@
+name: Process fictional lifecycle workspaces
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: clearcase-lifecycle-processor
+  cancel-in-progress: false
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run the scoped test processor
+        env:
+          CLEARCASE_SCHEDULER_SECRET: ${{ secrets.CLEARCASE_SCHEDULER_SECRET }}
+        run: |
+          if [ -z "$CLEARCASE_SCHEDULER_SECRET" ]; then
+            echo 'The scoped scheduler secret has not been configured.'
+            exit 1
+          fi
+          curl --silent --show-error --fail-with-body \
+            --connect-timeout 15 --max-time 180 \
+            --request POST \
+            --header "Authorization: Bearer $CLEARCASE_SCHEDULER_SECRET" \
+            --header 'Content-Type: application/json' \
+            --data '{}' \
+            'https://clearcase-kyc-james.jamesbonds520.chatgpt.site/api/internal/tick' \
+            --output result.json
+          python3 - <<'PY'
+          import json
+          with open('result.json') as file:
+              result = json.load(file)
+          print({key: result.get(key) for key in ['mode', 'processed', 'changed', 'failed', 'at']})
+          if result.get('failed', 0):
+              raise SystemExit('One or more fictional workspaces require attention.')
+          PY

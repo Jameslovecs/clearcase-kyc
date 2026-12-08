@@ -7,7 +7,7 @@
 - Sites identity: preserve `.openai/hosting.json` and its existing `project_id`.
 - Bindings: `DB` (D1), `BUCKET` (private R2).
 - Build: `npm run build` emits the Worker and client assets under `dist/`.
-- Application secrets: none. Production sign-in and storage are supplied by Sites.
+- Application secrets: `CLEARCASE_APP_SECRET` (encryption/HMAC root) and `CLEARCASE_SCHEDULER_SECRET` (scoped processor authorization). Production sign-in and storage remain supplied by Sites. Configure secrets with native Sites environment tools, never in source or browser code.
 
 Publishing the source does not publish database records or uploaded files. `.env*`, `.dev.vars*`, `.wrangler/`, `.sites-runtime/`, dependencies and build outputs are ignored. Never commit session cookies, invitation links, source write tokens, customer documents, or database exports.
 
@@ -28,9 +28,9 @@ Do not use a development tunnel as the public product link. Do not deploy the Wo
 
 The homepage now introduces the fintech lifecycle. `/lifecycle` is the public browser-local rehearsal; `/lifecycle?workspace=...` is the authenticated saved rehearsal; `/onboarding` consumes a fictional customer link from its URL fragment. `/workspace` retains manual casework and existing root query/invitation links remain compatible.
 
-Migration `0003` adds lifecycle state, append-only events and hashed test credentials without changing prior tables. These are test-mode records, separate from uploaded manual evidence. No production secrets, paid vendors, scheduled tasks or outbound notification services are needed. Credential expiry uses actual server time; lifecycle reminder simulations use their explicit demo clock.
+Migration `0003` adds lifecycle state, append-only events and hashed test credentials without changing prior tables. These are test-mode records, separate from uploaded manual evidence. Migration `0004` adds token scope, encrypted idempotency records, durable mock receipts, private backup metadata and processor health. No paid vendor or external notification service is needed. Credential expiry uses actual server time; lifecycle reminder simulations use their explicit demo clock.
 
-A saved rehearsal is capped at 1 MB serialized state, 100 fictional customers and 4,000 events. Export and create another workspace at the limit. Export does not contain credential plaintext. Revoke test credentials in Integrations when no longer needed. No tenant-specific backup/restore or live regional placement guarantee is added by this release.
+A saved rehearsal is capped at 1 MB serialized state, 100 fictional customers and 4,000 events. Export and create another workspace at the limit. Export does not contain credential plaintext. Revoke test credentials in Integrations when no longer needed. Administrators may retain up to ten private fictional lifecycle snapshots and verify isolated reconstruction. This does not restore the live workspace, back up manual document binaries or establish regional residency.
 
 See [the demonstration and API guide](LIFECYCLE-DEMO.md) for presentation steps and remaining live-provider work.
 
@@ -52,8 +52,8 @@ Local migration state is separate from production. Run `npm run build` first, th
 ## Routine operation
 
 - Deactivate departing teammates from **Team & access**, revoke unused invitations, and reassign open cases. Deactivation retains historical authorship.
-- Review case due dates in the ownership panel. Notifications and automatic periodic review jobs are not yet enabled.
-- Keep the dependency audit current. The GitHub CI workflow runs tests and builds on pushes/PRs; it does not deploy or contain credentials.
+- Review manual case due dates in the ownership panel. Fictional lifecycle workspaces may opt in to scheduled processing under Operations & recovery; manual cases are not processed by that job.
+- Keep the dependency audit current. CI runs tests/builds on pushes/PRs and does not deploy. A separate scoped scheduler workflow uses a repository secret to process opted-in fictional workspaces.
 - Inspect Sites Worker error logs when diagnosing failures. The API deliberately avoids logging customer content. Correlate failures with route/time and reproduce with fictional fixtures.
 - Capacity limits are visible in the README and privacy notice. Do not turn on paid infrastructure or external verification vendors without owner approval.
 
@@ -62,3 +62,18 @@ Local migration state is separate from production. Run `npm run build` first, th
 Redeploying a prior compatible Site version can roll back application code, **not** database migrations or documents. Preserve migrations and investigate schema compatibility before rollback. The current record model is append-only for evidence/decisions/audit, so routine application edits do not overwrite historical documents or decisions.
 
 A tested disaster-recovery program is not included in this pilot. Before sensitive production use, configure and verify the platform's database/object backup capabilities, establish recovery objectives, and perform a restore drill in a separate environment. An audit export is useful for portability and inspection but does not replace those backups.
+
+## Scheduled fictional processing
+
+1. Generate two independent random secrets (at least 32 characters). Configure `CLEARCASE_APP_SECRET` and `CLEARCASE_SCHEDULER_SECRET` as secret environment variables through Sites. They take effect on the next deployment.
+2. Store the same scheduler secret in the GitHub repository secret `CLEARCASE_SCHEDULER_SECRET`. Do not put either value in workflow YAML, Git, logs, command-line arguments or client bundles.
+3. Deploy the application and push `.github/workflows/lifecycle-scheduler.yml`. The standard public-repository runner calls `/api/internal/tick` at minute 17 each hour. `workflow_dispatch` supports acceptance checks. The scoped credential cannot read/export cases or process manual evidence.
+4. Only administrators can opt in each saved fictional workspace. No automatic opt-in occurs on migration. The public browser demo processes on demand only. Inspect the heartbeat and run history in Operations & recovery.
+5. Runs process at most 20 opted-in workspaces, ordered by last actual processing time. Each processes at most 80 queued mock deliveries. GitHub schedules are best-effort and may be delayed or disabled by repository inactivity; establish a production scheduler/SLA before real use.
+6. Provider checks retry up to three attempts. Deliveries retry up to five attempts with exponential delays, then require requeue. Stale request notifications are cancelled; confidential holds suppress messages. Receipts deduplicate by organization + event + kind.
+
+GitHub Actions standard runners in public repositories are documented as free: https://docs.github.com/en/actions/concepts/billing-and-usage . Hosting quotas still apply. No paid service has been enabled.
+
+Rotation: changing the scheduler key requires updating both Sites and GitHub and redeploying. Changing the application key invalidates encrypted idempotency replay records and receiver key derivations; use a planned overlap/key-version migration for real integrations. This prototype has no real external receiver keys to rotate.
+
+Recovery snapshots contain fictional lifecycle state (including staff audit authorship), so keep exports private. R2 objects are accessible only through administrator-scoped routes. SHA-256 verifies object integrity before JSON reconstruction. Verification never overwrites current data. Snapshots are not automatic full database/object backups; organization metadata, memberships, credentials and manual document binaries need a separate disaster-recovery design.

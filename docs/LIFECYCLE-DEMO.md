@@ -18,7 +18,7 @@ Identity method selection supports a simulated non-Singpass document/liveness fa
 - **One document short:** Request sample evidence with an internal reason, open the customer request, submit the synthetic supplemental record, then complete analyst review and separate sign-off.
 - **Enhanced due diligence:** Review the fictional PEP/funds evidence, record the EDD acknowledgement and rationale, and route to a separate MLRO. The high-risk hard rule prevents automatic approval.
 - **Provider unavailable:** The identity timeout stays pending; retry the simulated provider to continue.
-- **Merchant:** Phase 2 preview of a fictional company, directors/owners, a 36% indirect ownership calculation, a direct 40% owner and a 24% indirect owner. This is not a complete business-registry integration or control-by-other-means assessment.
+- **Merchant:** A fictional company with linked director/owner journeys, 36% and 24% indirect interests, a 40% direct owner and control-person checks. Registry data and identity results are simulated. Complex trusts and circular structures are not modeled.
 - **Monitoring screening match:** An active customer enters a confidential review. Customer-facing data excludes hit details and internal notes. Resolve the match, complete investigation, clear the confidential hold as approver, then sign off. No automatic approval can clear a confidential hold.
 - **Policy update:** Sign a new version, inspect the impact list, and trigger a policy review on an existing customer. Earlier decisions keep their original policy and evidence snapshots.
 - **Webhook rehearsal:** Inspect a neutral status payload, simulate failure, then test the receiver. Event IDs stay stable across retries. No outbound HTTP delivery occurs.
@@ -55,12 +55,28 @@ Response includes `id`, `hosted_url`, `expires_at` and `mode: test`.
 - Session creation accepts only `mode`, `region`, `scenario` and optional `identity_method` (`myinfo` or `document_liveness` for SG; `document_liveness` or `eidas` for LU). Extra personal-data fields or live mode are rejected.
 - API requests authenticate with `Authorization: Bearer ...`. Do not embed keys in browser bundles or commit them.
 - Session creation is not idempotent: if a response is uncertain, reconcile the session in the workspace before retrying. Production API work must add idempotent creation.
-- Event delivery is pull-only. The UI receiver is a local rehearsal, not a signed production webhook service.
+- Events support a paginated pull API and a signed internal mock receiver. No external webhook endpoint is contacted.
 
 ## Scope against Ellen's proposal
 
 Working now: staff interface; branded fictional customer onboarding/refresh; saved test sessions and hosted links; test REST API; draft/signed versioned policies; deterministic scoring; clean-case automatic test decisions; exception/EDD review; distinct approval; immutable decision snapshots; monitoring triggers; accelerated refresh timers; notification/outbox previews; tenant isolation; test credential expiration/revocation; audit export. Existing private manual evidence handling remains available separately.
 
-Not connected or certified: live Singpass/Myinfo, eIDAS, ID/liveness, sanctions/PEP/adverse-media or registry providers; counsel-reviewed LU/SG packs; regulatory-change watcher; AI retrieval or recommendations; production auto-decisions; real account restrictions; background monitoring/timers; external notifications; signed outbound webhooks; full KYB/control model; custom domains/localization; regional data residency; enterprise SSO/MFA; malware scanning; retention/deletion/legal holds; independent security review and recovery drills.
+Not connected or certified: real providers, counsel-reviewed legal rules, regional residency, enterprise SSO/MFA, malware scanning, external delivery, real erasure, video onboarding and independent production security/recovery validation. See the current [item-by-item comparison](PROPOSAL-ALIGNMENT.md).
 
 These boundaries are also visible in **Launch readiness**, the public homepage and the privacy notice. No paid services are enabled and no real documents can be submitted to the lifecycle demo.
+
+## Release 0.4 additions
+
+Use [Proposal alignment](PROPOSAL-ALIGNMENT.md) for the current complete scope and remaining dependencies. New screens:
+
+- **Operations & recovery:** provider availability, delivery faults, process now/advance time, retry/dead-letter queues, verified mock inbox, opt-in hourly processing, private snapshots and restore validation.
+- **Ownership & people** on business cases: computed multi-level ownership and required person journeys. Each hosted owner link is scoped to that person and review cycle.
+- **Rule changes:** synthetic bulletins and policy amendments, independent approval, effective dates, version activation and customer impact. Initial test policy bootstrap may be signed by one admin/approver; amendments require two people.
+- **Case assistant:** bounded explanations and auditable evidence/rule-cited memos. Unsupported topics are refused; no AI service is called.
+- **Reports & privacy:** CSV status report, internal data access review export, offboarding, legal holds and simulated request handling. No actual erasure.
+- **Customer portal:** English, Chinese, Malay, Tamil, French and German core copy, selectable language, branded appearance and device-local progress. Translations/legal notices are not certified.
+- **Integrations:** real API playground, idempotent sessions, paginated events, inbound fixed monitoring signals, OpenAPI and SDK examples.
+
+`POST /api/v1/sessions` accepts `Idempotency-Key` (8–100 letters/digits/_.:-). The same key and payload returns the same session for 24 hours; a changed payload returns 409. The replay response is encrypted at rest because it includes a bearer URL. Revocation still invalidates that URL. Expiry is evaluated by wall-clock time, independently of the demo clock.
+
+`POST /api/v1/events` accepts only `{mode:"test",customer_id,signal,source_event_id}`. Signals: `device_change`, `transaction_spike`, `ownership_change`, `screening`, `profile_change`. IDs are unique per workspace and repeated payloads are deduplicated. `GET /api/v1/events?limit=50&after=<event-id>` returns `next_cursor` until exhausted. See [OpenAPI](../public/openapi.json) and [examples](../examples/README.md).

@@ -27,19 +27,22 @@ export default function Privacy() {
       <p>
         Hosted test-customer links are bearer links, expire after 72 hours and
         allow one submission. Their tokens are stored hashed on the server and
-        temporarily in the customer tab's session storage. Workspace test API
-        keys expire after 30 days and can be revoked by administrators. They
-        cannot access manual case documents. Keep these links and keys private
-        even though their customer records are fictional.
+        temporarily in the customer tab's session storage. Test API session
+        responses replayed through an idempotency key are encrypted at rest for
+        their 24-hour replay window. Workspace test API keys expire after 30
+        days and can be revoked by administrators. They cannot access manual
+        case documents. Keep these links and keys private even though their
+        customer records are fictional.
       </p>
       <p>
         Policies are illustrative and have not been reviewed by Luxembourg or
         Singapore counsel. Risk scores and account restrictions are
-        demonstrations. Monitoring events and reminder timers run only when a
-        user triggers them; no background screening, emails, SMS or outbound
-        webhooks are sent. EU/Singapore data residency is not established. The
-        Launch readiness page lists the integrations and operational controls
-        still needed for real use.
+        demonstrations. Administrators may enable hourly processing for saved
+        fictional workspaces. It schedules test refreshes and retries deliveries
+        to an internal mock receiver. No live screening, external emails, SMS,
+        push notifications or external webhooks are sent. EU/Singapore data
+        residency is not established. Proposal coverage lists what still needs
+        external providers, counsel or operational validation.
       </p>
       <h2>What is stored</h2>
       <p>
@@ -85,7 +88,11 @@ export default function Privacy() {
         Contact the administrator of the organization that invited you for
         access, correction, retention, deletion or other privacy requests. An
         administrator can revoke teammate access immediately; this does not
-        erase historical records.
+        erase historical records. The fictional lifecycle includes
+        privacy-request review, legal holds and retention gates, but never
+        executes real erasure. Private lifecycle snapshots may be created by
+        administrators and validated in isolation; they do not include the
+        manual workspace’s uploaded files.
       </p>
       <h2>What the pilot can and cannot do</h2>
       <ul>
@@ -102,9 +109,9 @@ export default function Privacy() {
         <li>
           It has not completed an independent penetration test, regulatory
           certification, malware-scanning integration, enterprise SSO/MFA
-          enforcement, a tested recovery exercise, or a formal data-processing
-          agreement. Evaluate these requirements before using highly sensitive
-          or regulated data.
+          enforcement, a full-store disaster-recovery exercise, or a formal
+          data-processing agreement. Evaluate these requirements before using
+          highly sensitive or regulated data.
         </li>
         <li>
           The pilot currently limits each account to three created workspaces,

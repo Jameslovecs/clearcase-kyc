@@ -1,6 +1,6 @@
 {
   "name": "clearcase-kyc",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -17,7 +17,8 @@
     "db:migrate:local": "node scripts/migrate-local.mjs",
     "seed:local": "node scripts/seed-local-pilot.mjs",
     "typecheck": "tsc --noEmit",
-    "check": "npm test && npm run test:integration && npm run typecheck"
+    "check": "npm test && npm run test:integration && npm run typecheck",
+    "setup:local": "node scripts/init-local-secrets.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

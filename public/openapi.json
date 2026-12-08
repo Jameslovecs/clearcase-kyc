@@ -1,0 +1,298 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clearcase fictional lifecycle API",
+    "version": "0.4.0",
+    "description": "Test-mode only. No real customer data, real identity checks or external webhook delivery. Keys are organization-scoped and expire after 30 days. Writes are limited to 60/minute per credential."
+  },
+  "servers": [
+    {
+      "url": "https://clearcase-kyc-james.jamesbonds520.chatgpt.site"
+    }
+  ],
+  "security": [
+    {
+      "TestKey": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "TestKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "cc_test_ credential from workspace administrator"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/sessions": {
+      "post": {
+        "summary": "Create a single-use fictional hosted session",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "description": "8\u2013100 letters/digits/_.:-. Same payload replays same response for 24h; different payload returns 409.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "test"
+                    ]
+                  },
+                  "region": {
+                    "type": "string",
+                    "enum": [
+                      "LU",
+                      "SG"
+                    ]
+                  },
+                  "scenario": {
+                    "type": "string",
+                    "enum": [
+                      "clean",
+                      "match",
+                      "missing",
+                      "high",
+                      "outage",
+                      "merchant"
+                    ]
+                  },
+                  "identity_method": {
+                    "type": "string",
+                    "enum": [
+                      "myinfo",
+                      "document_liveness",
+                      "eidas"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode",
+                  "region",
+                  "scenario"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Created or idempotently replayed"
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Invalid test input"
+          },
+          "401": {
+            "description": "Invalid credential"
+          },
+          "404": {
+            "description": "Not found in this organization"
+          },
+          "409": {
+            "description": "Conflict; reload/retry same request key"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service configuration unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{id}": {
+      "get": {
+        "summary": "Get a neutral, tenant-scoped customer projection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Created or idempotently replayed"
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Invalid test input"
+          },
+          "401": {
+            "description": "Invalid credential"
+          },
+          "404": {
+            "description": "Not found in this organization"
+          },
+          "409": {
+            "description": "Conflict; reload/retry same request key"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service configuration unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "summary": "Read status/decision events in insertion order",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Previously returned event ID"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Created or idempotently replayed"
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Invalid test input"
+          },
+          "401": {
+            "description": "Invalid credential"
+          },
+          "404": {
+            "description": "Not found in this organization"
+          },
+          "409": {
+            "description": "Conflict; reload/retry same request key"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service configuration unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Ingest a fixed simulated monitoring event",
+        "description": "source_event_id is unique per organization. Replays are acknowledged; mismatched customer/signal returns 409.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "test"
+                    ]
+                  },
+                  "customer_id": {
+                    "type": "string"
+                  },
+                  "signal": {
+                    "type": "string",
+                    "enum": [
+                      "transaction_spike",
+                      "device_change",
+                      "ownership_change",
+                      "screening",
+                      "profile_change"
+                    ]
+                  },
+                  "source_event_id": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "mode",
+                  "customer_id",
+                  "signal",
+                  "source_event_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "201": {
+            "description": "Created or idempotently replayed"
+          },
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Invalid test input"
+          },
+          "401": {
+            "description": "Invalid credential"
+          },
+          "404": {
+            "description": "Not found in this organization"
+          },
+          "409": {
+            "description": "Conflict; reload/retry same request key"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Service configuration unavailable"
+          }
+        }
+      }
+    }
+  }
+}

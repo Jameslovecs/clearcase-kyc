@@ -1,5 +1,33 @@
 # Validation record
 
+## Operational release 0.4 · December 8, 2026
+
+**72 automated tests pass** (46 unit/state-machine tests and 26 Miniflare D1/R2 integration tests), along with TypeScript validation and the production build. The runtime dependency audit reports zero known vulnerabilities. Migration 0004 applied additively to the existing local database; earlier case data remains readable.
+
+New tests cover:
+
+- ownership multiplication and multiple-path aggregation, control-person requirements, invalid cycles/percentages, linked-person gates and scoped owner portals;
+- separate policy proposal/approval, scheduled activation, retained historical snapshots and prevention of direct amendment bypass;
+- pre-due refresh, deduplicated reminders, restrictive states, provider retry exhaustion/recovery, suppression and stale-message cancellation;
+- actual HMAC verification, tampering, wrong keys, timestamp expiry, encrypted response round-trips, retry/dead-letter behavior and durable deduplicated receipts;
+- concurrent idempotent API sessions, conflicting payloads, stale portal scopes, tenant isolation, monitoring event deduplication and cursor pagination;
+- private snapshot authorization, SHA-256 corruption detection, isolated reconstruction, retention/legal-hold gates and cited assistant refusal behavior;
+- scheduler credential enforcement and opt-in isolation from other workspaces and manual records.
+
+The actual in-app browser verified the local product:
+
+1. Merchant onboarding in French, correct 36%/40%/24% ownership, pending checks preventing approval, three separate owner journeys and final approval.
+2. A failed delivery followed by a five-minute advance and successful signed mock receipt.
+3. Proposal self-approval disabled, another demo actor approving, and a new active policy version.
+4. Source-backed rule explanation and persisted evidence/rule-cited case memo.
+5. Saved-team queue processing, private R2 snapshot creation and successful isolated restore verification.
+6. Test API key and playground, repeated session creation with the same request ID, separate hosted customer tab, progress surviving reload, submission and API status changing to Active.
+7. Existing manual workspace, old root case links, private evidence metadata, separate assignments and retained review audit history.
+
+The local saved workspace uses one development identity. Distinct-user authorization is tested against the real handler in isolated storage; a live multi-account/device OAuth acceptance test remains outstanding. A requested small-screen viewport override did not change the browser's reported 1280-pixel width, so a fresh 0.4 phone-layout acceptance test is **not claimed**. The normal viewport was restored.
+
+Live publication, CI and scheduled-run outcomes are recorded below after deployment. No external provider, legal rule correctness, external delivery, residency guarantee, enterprise MFA or full-store disaster-recovery objective is certified by these tests.
+
 ## Lifecycle release · December 8, 2026
 
 The Ellen-aligned lifecycle release passes **53 automated tests**, TypeScript validation and a production build. `npm audit --omit=dev --audit-level=high` reports zero known runtime dependency vulnerabilities.

@@ -6,11 +6,11 @@ KYC lifecycle management for payment and e-money teams, aligned with Ellen’s L
 
 **New end-to-end demo:** [Try the lifecycle](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/lifecycle)
 
-**Demo script and test API:** [Lifecycle walkthrough](docs/LIFECYCLE-DEMO.md)
+**Demo script and test API:** [Lifecycle walkthrough](docs/LIFECYCLE-DEMO.md) · **Completed / simulated / remaining:** [Proposal alignment](docs/PROPOSAL-ALIGNMENT.md)
 
 **Manual workspace:** [Open private casework](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/workspace) · **Earlier demo:** [/demo/](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/demo/)
 
-The secure workspace uses ChatGPT-managed sign-in, a server-side database and private file storage. The fictional demo remains separate and browser-local. No identity/screening provider or paid verification API is enabled.
+The secure workspace uses ChatGPT-managed sign-in, a server-side database and private file storage. The public fictional demo is browser-local; saved team rehearsals persist on the backend. No identity/screening provider or paid verification API is enabled.
 
 ## Demonstrate Ellen’s core flow
 
@@ -34,12 +34,13 @@ Files download as attachments through an authenticated endpoint. **Export record
 
 ## Run locally
 
-Requires Node.js **22.13+**, npm and a platform supported by Cloudflare workerd. No application secrets or external accounts are needed for local development.
+Requires Node.js **22.13+**, npm and a platform supported by Cloudflare workerd. No external provider accounts are needed. The setup helper creates ignored local signing/encryption keys for the operations processor and idempotent API.
 
 ```sh
 git clone https://github.com/Jameslovecs/clearcase-kyc.git
 cd clearcase-kyc
 npm run install:ci
+npm run setup:local
 npm run build
 npm run db:migrate:local
 npm run dev -- --port 4173
@@ -86,9 +87,9 @@ No paid service was enabled for this release. Hosting uses the existing Sites pr
 
 ## Scope
 
-The new lifecycle is a functional **test-mode product rehearsal**, not live automated KYC. It includes versioned illustrative policies, deterministic risk, simulated adapters, saved test cases, hosted fictional customer links, a test API and manually advanced lifecycle timers. No live verification, external notifications, regional legal certification or background monitoring is claimed.
+The new lifecycle is a functional **test-mode product rehearsal**, not live automated KYC. It includes versioned illustrative policies, deterministic risk, simulated adapters, saved test cases, hosted fictional customer links, an idempotent test API, linked owner journeys, policy-change governance, cited memos, privacy workflows, private recovery checks and opt-in scheduled processing of fictional workspaces. No live verification, external notifications, regional legal certification or real monitoring feeds are claimed.
 
-The retained secure casework is a functional **manual-review pilot**, not an automated identity-verification service or a certification of regulatory compliance. Automated screening, malware scanning, retention/deletion workflows, periodic reviews, organization policy configuration, notifications and an independently verified recovery/security program remain future work. The in-app [privacy and pilot notice](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/privacy) explains the current data handling.
+The retained secure casework is a functional **manual-review pilot**, not an automated identity-verification service or a certification of regulatory compliance. Real automated screening, malware scanning, actual retention/deletion, external notifications and independently verified full-store recovery/security remain future work. The new lifecycle rehearses policy, review, retention and scheduling independently of the manual data model. The in-app [privacy and pilot notice](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/privacy) explains the current data handling.
 
 ## Existing demo compatibility
 

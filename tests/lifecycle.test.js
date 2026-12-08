@@ -147,7 +147,12 @@ test("policy changes preserve historical decision snapshots and show new version
   const f = fixture();
   submit(f);
   const before = structuredClone(f.c.decisions[0]);
-  f.run("policy.publish", { region: "SG", reason, autoApprove: false });
+  f.run("policy.propose", { region: "SG", reason, autoApprove: false });
+  f.run(
+    "rules.approve",
+    { proposalId: f.state.proposals[0].id, reason },
+    "approver",
+  );
   assert.equal(activePolicy(f.state, "SG").version, 2);
   assert.equal(f.c.policy.version, 1);
   assert.deepEqual(f.c.decisions[0], before);
@@ -275,7 +280,16 @@ test("merchant example computes and retains indirect beneficial ownership demons
     36,
   );
   assert.ok(f.c.evidence.some((e) => e.kind === "ownership"));
+  assert.equal(
+    f.c.checks.find((c) => c.id === "ownership").status,
+    "needs_review",
+  );
+  assign(f);
+  assert.throws(() => review(f), /owner/);
+  for (const ownerId of ["taylor", "riley", "casey"])
+    f.run("owner.submit", { ownerId, consent: true }, "customer");
   assert.equal(f.c.checks.find((c) => c.id === "ownership").status, "clear");
+  assert.equal(f.c.evidence.filter((e) => e.ownerId).length, 3);
 });
 test("commands do not mutate their input state", () => {
   const s = initialLifecycle();
@@ -343,7 +357,12 @@ test("policy weights are versioned and must total 100; hard rules still take pri
     business: 0,
     activity: 0,
   };
-  f.run("policy.publish", { region: "SG", reason, weights });
+  f.run("policy.propose", { region: "SG", reason, weights });
+  f.run(
+    "rules.approve",
+    { proposalId: f.state.proposals[0].id, reason },
+    "approver",
+  );
   assert.deepEqual(activePolicy(f.state, "SG").weights, weights);
   assert.throws(
     () =>

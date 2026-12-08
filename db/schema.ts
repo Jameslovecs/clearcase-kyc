@@ -173,4 +173,47 @@ export const lifecycleTokens = sqliteTable("lifecycle_tokens", {
   expiresAt: text("expires_at").notNull(),
   usedAt: text("used_at"),
   revokedAt: text("revoked_at"),
+  scopeJson: text("scope_json"),
+});
+
+export const lifecycleRequests = sqliteTable("lifecycle_requests", {
+  id: text("id").primaryKey(),
+  orgId: text("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  requestHash: text("request_hash").notNull(),
+  responseSealed: text("response_sealed").notNull(),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+export const lifecycleReceipts = sqliteTable(
+  "lifecycle_receipts",
+  {
+    id: text("id").primaryKey(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => organizations.id),
+    eventId: text("event_id").notNull(),
+    kind: text("kind").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    receiptJson: text("receipt_json").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("receipt_org_event_kind").on(t.orgId, t.eventId, t.kind)],
+);
+export const lifecycleBackups = sqliteTable("lifecycle_backups", {
+  id: text("id").primaryKey(),
+  orgId: text("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  objectKey: text("object_key").notNull(),
+  sha256: text("sha256").notNull(),
+  summaryJson: text("summary_json").notNull(),
+  createdAt: text("created_at").notNull(),
+  verifiedAt: text("verified_at"),
+});
+export const lifecycleHealth = sqliteTable("lifecycle_health", {
+  id: text("id").primaryKey(),
+  updatedAt: text("updated_at").notNull(),
+  detailJson: text("detail_json").notNull(),
 });

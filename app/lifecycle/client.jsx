@@ -34,6 +34,20 @@ import {
   publicCustomer,
   DEMO_NOTICE,
 } from "../../lib/lifecycle.mjs";
+import { prepareOperations } from "../../lib/lifecycle-operations.mjs";
+import { processDeliveries } from "../../lib/delivery.mjs";
+import { randomSecret } from "../../lib/secure-transport.mjs";
+import { ownerPortal } from "../../lib/ownership.mjs";
+import {
+  Operations,
+  RuleChanges,
+  Assistant,
+  ReportsPrivacy,
+  FeedSimulator,
+} from "./operations";
+import Ownership from "./ownership";
+import Coverage from "./coverage";
+import Playground from "./playground";
 import CustomerPortal from "./portal";
 import "./lifecycle.css";
 
@@ -183,8 +197,10 @@ export default function Lifecycle() {
     [share, setShare] = useState(null),
     [keys, setKeys] = useState([]),
     [credential, setCredential] = useState(null),
+    [ownerId, setOwnerId] = useState(null),
     [loaded, setLoaded] = useState(false);
   const put = (s) => {
+    prepareOperations(s);
     ref.current = s;
     setState(s);
   };
@@ -295,9 +311,15 @@ export default function Lifecycle() {
       setModal("signin");
     }
   }
-  async function portal(c) {
+  async function portal(c, personId) {
     setError("");
     if (!orgId) {
+      if (personId) {
+        setOwnerId(personId);
+        setModal("owner");
+        setActor(PERSONAS.customer);
+        return;
+      }
       setDetailTab("customer");
       setActor(PERSONAS.customer);
       return;
@@ -305,6 +327,7 @@ export default function Lifecycle() {
     try {
       const d = await api(`workspaces/${orgId}/lifecycle/portal`, {
         customerId: c.id,
+        ownerId: personId,
       });
       setShare(d);
       setModal("share");
@@ -328,6 +351,47 @@ export default function Lifecycle() {
       });
       setCredential(d);
       await loadKeys();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const operationRequest = (path, data, method) =>
+    api(`workspaces/${orgId}/lifecycle/${path}`, data, method);
+  async function process(minutes = 0) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const until = new Date(
+        Math.max(Date.parse(ref.current.clock), Date.now()) + minutes * 60000,
+      ).toISOString();
+      let next;
+      if (orgId) {
+        next = (
+          await operationRequest("process", {
+            version: ref.current.version,
+            until,
+          })
+        ).state;
+      } else {
+        const stored = JSON.parse(localStorage.getItem(STORAGE) || "null");
+        if (stored && stored.version !== ref.current.version)
+          throw new Error("Another tab changed this demo. Reload first.");
+        const key = randomSecret();
+        const tick = lifecycleCommand(
+          ref.current,
+          { type: "operations.tick", until },
+          actor,
+        );
+        next = (await processDeliveries(tick, { key, actor })).state;
+        localStorage.setItem(STORAGE, JSON.stringify(next));
+      }
+      put(next);
+      setMessage(
+        "Processor completed. Inspect the delivery queue and verified inbox below.",
+      );
     } catch (e) {
       setError(e.message);
     } finally {
@@ -387,7 +451,11 @@ export default function Lifecycle() {
     ["policies", "Policies & rules", SlidersHorizontal],
     ["monitoring", "Monitoring", Radio],
     ["integrations", "Integrations", Code2],
-    ["readiness", "Launch readiness", ShieldCheck],
+    ["operations", "Operations & recovery", RefreshCw],
+    ["changes", "Rule changes", SlidersHorizontal],
+    ["assistant", "Case assistant", FileText],
+    ["reports", "Reports & privacy", ClipboardList],
+    ["readiness", "Proposal coverage", ShieldCheck],
   ];
   if (!loaded)
     return (
@@ -600,6 +668,9 @@ export default function Lifecycle() {
                   ["customer", "Customer journey"],
                   ["review", "Investigation & decision"],
                   ["history", "Audit history"],
+                  ...(c.kind === "business"
+                    ? [["ownership", "Ownership & people"]]
+                    : []),
                 ].map(([id, label]) => (
                   <button
                     role="tab"
@@ -683,6 +754,15 @@ export default function Lifecycle() {
                     />
                   </div>
                 ))}
+              {detailTab === "ownership" && (
+                <Ownership
+                  customer={c}
+                  actor={actor}
+                  busy={busy}
+                  dispatch={dispatch}
+                  onOwner={(id) => portal(c, id)}
+                />
+              )}
               {detailTab === "checks" && (
                 <div className="lc-two-col">
                   <div className="lc-stack">
@@ -760,33 +840,19 @@ export default function Lifecycle() {
                         </p>
                       )}
                     </section>
-                    {c.ownership.length > 0 && (
+                    {c.kind === "business" && (
                       <section className="lc-card">
                         <h2>Ownership & control</h2>
                         <p>
-                          Fictional company graph · phase 2 preview. All listed
-                          persons have simulated KYC results.
+                          Required owners, directors and control persons have
+                          separate verification journeys.
                         </p>
-                        {c.ownership.map((o) => (
-                          <div className="lc-check-row" key={o.name}>
-                            <div>
-                              <strong>{o.owner || o.name}</strong>
-                              <p>{o.calculation}</p>
-                            </div>
-                            <Pill
-                              value={
-                                o.indirectShare >= 25
-                                  ? "Threshold met"
-                                  : "Below demo 25% threshold"
-                              }
-                            />
-                          </div>
-                        ))}
-                        <small>
-                          Control by other means still requires investigation;
-                          this illustration is not a legal ownership
-                          determination.
-                        </small>
+                        <button
+                          className="lc-btn secondary"
+                          onClick={() => setDetailTab("ownership")}
+                        >
+                          Open ownership & people
+                        </button>
                       </section>
                     )}
                   </div>
@@ -943,6 +1009,14 @@ export default function Lifecycle() {
                           "Keep customer information current after onboarding.",
                         integrations:
                           "Connect the customer journey to your product.",
+                        operations:
+                          "Run the workflow, exercise failures and verify recovery.",
+                        changes:
+                          "Review proposed changes before they become active policy.",
+                        assistant:
+                          "Trace every explanation to explicit rules and evidence.",
+                        reports:
+                          "Understand your queue and rehearse privacy operations.",
                         readiness:
                           "A clear view of what works and what comes next.",
                       }[tab]
@@ -1131,9 +1205,51 @@ export default function Lifecycle() {
                   setError={setError}
                   dispatch={dispatch}
                   showWorkspaces={showWorkspaces}
+                  reload={reload}
                 />
               )}
-              {tab === "readiness" && <Readiness />}
+              {tab === "operations" && (
+                <Operations
+                  state={state}
+                  actor={actor}
+                  dispatch={dispatch}
+                  busy={busy}
+                  process={process}
+                  orgId={orgId}
+                  request={operationRequest}
+                  onState={put}
+                />
+              )}
+              {tab === "changes" && (
+                <RuleChanges
+                  state={state}
+                  actor={actor}
+                  dispatch={dispatch}
+                  busy={busy}
+                  open={open}
+                  setActor={setActor}
+                  saved={!!orgId}
+                  personas={PERSONAS}
+                />
+              )}
+              {tab === "assistant" && (
+                <Assistant
+                  state={state}
+                  actor={actor}
+                  dispatch={dispatch}
+                  busy={busy}
+                />
+              )}
+              {tab === "reports" && (
+                <ReportsPrivacy
+                  state={state}
+                  actor={actor}
+                  dispatch={dispatch}
+                  busy={busy}
+                  open={open}
+                />
+              )}
+              {tab === "readiness" && <Coverage />}
             </>
           )}
           <footer className="lc-content-footer">
@@ -1143,6 +1259,34 @@ export default function Lifecycle() {
           </footer>
         </main>
       </div>
+      {modal === "owner" && c && ownerId && (
+        <Drawer
+          title="Fictional owner verification"
+          onClose={() => setModal(null)}
+        >
+          <CustomerPortal
+            key={ownerId}
+            customer={ownerPortal(c, ownerId, state.brand)}
+            busy={busy}
+            error={error}
+            onSubmit={async (data) => {
+              await dispatch(
+                { type: "owner.submit", customerId: c.id, ownerId, ...data },
+                PERSONAS.customer,
+              );
+            }}
+          />
+          <button
+            className="lc-btn secondary"
+            onClick={() => {
+              setModal(null);
+              setActor(PERSONAS.reviewer);
+            }}
+          >
+            Return to ownership review
+          </button>
+        </Drawer>
+      )}
       {modal === "create" && (
         <Drawer title="Start a customer journey" onClose={() => setModal(null)}>
           <p className="lc-muted">
@@ -1770,6 +1914,15 @@ function ReviewPanel({
               !!c.reviewerId && !!c.approverId && c.reviewerId !== c.approverId,
               "Separate analyst and approver assigned",
             ],
+            ...(c.ownershipGraph
+              ? [
+                  [
+                    !!c.ownershipAssessment?.valid &&
+                      !c.ownershipAssessment?.pending?.length,
+                    "Required owner and control-person checks completed",
+                  ],
+                ]
+              : []),
             [!!c.reviewedBy, "Analyst review completed"],
             [!c.suppressed, "Confidential hold cleared before approval"],
           ].map(([ok, label]) => (
@@ -1796,7 +1949,8 @@ function Policies({ state, actor, busy, dispatch, saved, setActor, open }) {
     [cadence, setCadence] = useState("365"),
     [reason, setReason] = useState(""),
     [brand, setBrand] = useState(state.brand.name),
-    [color, setColor] = useState(state.brand.color);
+    [color, setColor] = useState(state.brand.color),
+    [locale, setLocale] = useState(state.brand.locale || "en");
   const [weights, setWeights] = useState(
     Object.fromEntries(FACTORS.map(([key, , weight]) => [key, weight])),
   );
@@ -1914,7 +2068,10 @@ function Policies({ state, actor, busy, dispatch, saved, setActor, open }) {
             }
             onClick={() =>
               dispatch({
-                type: "policy.publish",
+                type:
+                  current.status === "approved"
+                    ? "policy.propose"
+                    : "policy.publish",
                 region,
                 autoApprove: auto,
                 highThreshold: Number(threshold),
@@ -1924,9 +2081,16 @@ function Policies({ state, actor, busy, dispatch, saved, setActor, open }) {
               })
             }
           >
-            Sign test policy
-            {current.status === "approved" ? ` v${current.version + 1}` : " v1"}
+            {current.status === "approved"
+              ? `Propose policy v${current.version + 1}`
+              : "Sign initial test policy v1"}
           </button>
+          {current.status === "approved" && (
+            <p className="lc-muted">
+              Amendments appear under Rule changes and require a different
+              authorized approver.
+            </p>
+          )}
           {!saved && !["admin", "approver"].includes(actor.role) && (
             <button
               className="lc-text-button"
@@ -2029,11 +2193,28 @@ function Policies({ state, actor, busy, dispatch, saved, setActor, open }) {
               onChange={(e) => setColor(e.target.value)}
             />
           </label>
+          <label className="lc-field">
+            Default portal language
+            <select value={locale} onChange={(e) => setLocale(e.target.value)}>
+              {[
+                ["en", "English"],
+                ["zh", "Chinese"],
+                ["ms", "Malay"],
+                ["ta", "Tamil"],
+                ["fr", "French"],
+                ["de", "German"],
+              ].map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             className="lc-btn secondary"
             disabled={busy || actor.role !== "admin"}
             onClick={() =>
-              dispatch({ type: "brand.update", name: brand, color })
+              dispatch({ type: "brand.update", name: brand, color, locale })
             }
           >
             Save portal branding
@@ -2052,6 +2233,12 @@ function Monitoring({ state, actor, busy, dispatch, open }) {
   const [days, setDays] = useState("14");
   return (
     <div className="lc-stack">
+      <FeedSimulator
+        state={state}
+        actor={actor}
+        dispatch={dispatch}
+        busy={busy}
+      />
       <section className="lc-card">
         <div className="lc-section-head">
           <div>
@@ -2084,9 +2271,9 @@ function Monitoring({ state, actor, busy, dispatch, open }) {
           </div>
         </div>
         <p className="lc-muted">
-          No background scheduler or messages are running. Use a customer’s
-          Investigation tab to trigger a refresh or screening event. Advance
-          time to process reminder thresholds.
+          Use Operations & recovery to run the processor or enable scheduled
+          work in a saved workspace. All provider feeds and message destinations
+          are simulated.
         </p>
       </section>
       <div className="lc-two-col">
@@ -2137,7 +2324,9 @@ function Monitoring({ state, actor, busy, dispatch, open }) {
                   <button
                     className="lc-text-button"
                     disabled={
-                      busy || !["admin", "reviewer"].includes(actor.role)
+                      busy ||
+                      n.delivered ||
+                      !["admin", "reviewer"].includes(actor.role)
                     }
                     onClick={() =>
                       dispatch({
@@ -2174,12 +2363,14 @@ function Integrations({
   setError,
   dispatch,
   showWorkspaces,
+  reload,
 }) {
   const [webhook, setWebhook] = useState(null);
   const example = `curl -X POST 'https://clearcase-kyc-james.jamesbonds520.chatgpt.site/api/v1/sessions' \\\n  -H 'Authorization: Bearer YOUR_TEST_KEY' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"mode":"test","region":"SG","scenario":"clean"}'`;
   return (
     <div className="lc-stack">
       <div className="lc-two-col">
+        <Playground credential={credential} saved={saved} onChange={reload} />
         <section className="lc-card">
           <h2>Test API</h2>
           <p>
@@ -2263,9 +2454,12 @@ function Integrations({
             <dt>POST /api/v1/sessions</dt>
             <dd>
               Create a test session; returns a single-use hosted customer URL.
+              Idempotency-Key prevents duplicate sessions for 24 hours.
             </dd>
             <dt>GET /api/v1/sessions/:id</dt>
             <dd>Read a tenant-scoped neutral customer status.</dd>
+            <dt>POST /api/v1/events</dt>
+            <dd>Ingest a fixed test signal with a unique source_event_id.</dd>
             <dt>GET /api/v1/events</dt>
             <dd>
               Pull test status events. Deduplicate using the stable event ID.
@@ -2275,13 +2469,26 @@ function Integrations({
             API keys authenticate server-to-server calls. Never put them in a
             customer’s browser or app bundle.
           </p>
+          <p>
+            <a href="/openapi.json" target="_blank" rel="noreferrer">
+              Download OpenAPI contract
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://github.com/Jameslovecs/clearcase-kyc/tree/main/examples"
+              target="_blank"
+              rel="noreferrer"
+            >
+              SDK and receiver examples
+            </a>
+          </p>
           <h3>Provider adapters</h3>
           {[
             ["Identity & liveness", "Simulated"],
             ["Myinfo / Singpass", "Simulated"],
             ["Sanctions, PEP, adverse media", "Fictional dataset"],
             ["Company registries", "Phase 2 simulation"],
-            ["Outbound webhook delivery", "Not connected"],
+            ["Signed webhook delivery", "Internal mock receiver"],
           ].map(([label, status]) => (
             <div className="lc-check-row" key={label}>
               <strong>{label}</strong>
@@ -2295,8 +2502,8 @@ function Integrations({
           <div>
             <h2>Webhook outbox & receiver rehearsal</h2>
             <p>
-              Inspect neutral payloads, simulate a failed attempt, then retry
-              with the same event ID. This does not send an HTTP request.
+              Inspect neutral payloads here. Use Operations & recovery for
+              signed mock deliveries, persistent retries and receipts.
             </p>
           </div>
           <span className="lc-pill">Test receiver only</span>
@@ -2321,28 +2528,6 @@ function Integrations({
                   >
                     Payload
                   </button>
-                  <button
-                    className="lc-btn secondary"
-                    disabled={actor.role !== "admin"}
-                    onClick={() =>
-                      dispatch({
-                        type: "webhook.test",
-                        webhookId: w.id,
-                        fail: true,
-                      })
-                    }
-                  >
-                    Simulate failure
-                  </button>
-                  <button
-                    className="lc-btn secondary"
-                    disabled={actor.role !== "admin"}
-                    onClick={() =>
-                      dispatch({ type: "webhook.test", webhookId: w.id })
-                    }
-                  >
-                    Test receiver
-                  </button>
                 </div>
                 {webhook === w.id && (
                   <pre>
@@ -2361,120 +2546,9 @@ function Integrations({
           </Empty>
         )}
         <p className="lc-muted">
-          Production delivery still needs HMAC signatures, timestamp validation,
-          persistent retries, endpoint verification and dead-letter handling.
-        </p>
-      </section>
-    </div>
-  );
-}
-
-function Readiness() {
-  return (
-    <div className="lc-stack">
-      <section className="lc-readiness-hero">
-        <ShieldCheck size={32} />
-        <div>
-          <h2>Ready for an end-to-end product demonstration.</h2>
-          <p>
-            The lifecycle can be rehearsed now. Real verification and regulated
-            operation require the integrations and controls below.
-          </p>
-        </div>
-      </section>
-      <section className="lc-card">
-        <div className="lc-table-wrap">
-          <table className="lc-table">
-            <thead>
-              <tr>
-                <th>Capability</th>
-                <th>This release</th>
-                <th>Before real-customer launch</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                [
-                  "Onboarding & customer requests",
-                  "Working fictional hosted journey; single-use links",
-                  "Identity provider onboarding; customer authentication and recovery",
-                ],
-                [
-                  "Team access & evidence",
-                  "Existing authenticated manual case workspace; private evidence",
-                  "Live multi-account acceptance; malware scanning and operational review",
-                ],
-                [
-                  "Risk & decisions",
-                  "Deterministic demo policies; separate review and approval",
-                  "Counsel-reviewed jurisdiction packs; MLRO-approved risk appetite",
-                ],
-                [
-                  "Screening & identity",
-                  "Simulated adapters and evidence",
-                  "Contracted vendors; data coverage, quality and failure handling",
-                ],
-                [
-                  "Monitoring & refresh",
-                  "Working event simulation, demo timers and outboxes",
-                  "Live event feeds; durable scheduler; email/SMS and signed webhook delivery",
-                ],
-                [
-                  "Business verification",
-                  "Fictional ownership example",
-                  "Registry access, full ownership/control model and owner journeys",
-                ],
-                [
-                  "Regional data handling",
-                  "Existing Sites D1/R2; residency not verified",
-                  "Verified EU/Singapore placement, processor terms and transfer assessment",
-                ],
-                [
-                  "Audit & retention",
-                  "Decision snapshots and server append-only event records",
-                  "Retention/legal holds, deletion workflow and backup/restore verification",
-                ],
-                [
-                  "Enterprise security",
-                  "Tenant authorization; scoped test keys; separate approvals",
-                  "SSO/MFA requirements, independent penetration test and incident procedures",
-                ],
-                [
-                  "AI assistance",
-                  "Deterministic explanations, no model calls",
-                  "Citation-bound retrieval, reviewed corpus and evaluation before release",
-                ],
-                [
-                  "Embedded journeys & branding",
-                  "Hosted links; test REST API; configurable name/color",
-                  "Custom domains, accessibility/localization review; signed webhooks; later SDKs",
-                ],
-              ].map(([a, b, c]) => (
-                <tr key={a}>
-                  <td>
-                    <strong>{a}</strong>
-                  </td>
-                  <td>{b}</td>
-                  <td>{c}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className="lc-card">
-        <h2>Recommended first pilot</h2>
-        <p>
-          Choose one payment or e-money design partner and one jurisdiction.
-          Agree the risk policy, connect approved identity and screening
-          providers, and complete security and operating checks before
-          collecting real customer information. Keep high-risk and ambiguous
-          cases under human review.
-        </p>
-        <p>
-          No paid service has been enabled. Regulatory text in Ellen’s proposal
-          is a reference for product design, not a legal opinion or a certified
-          implementation.
+          Signed internal mock delivery is available in Operations & recovery.
+          Real external delivery still needs approved endpoints, provider
+          credentials and receiver acceptance testing.
         </p>
       </section>
     </div>

@@ -94,8 +94,39 @@ export default function VideoReview({ customer: c, actor, dispatch, busy }) {
           maxLength={1500}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Explain what the scripted evidence shows…"
+          aria-describedby="video-rationale-help video-action-help"
         />
+        <small id="video-rationale-help">
+          Use your own words; no special phrase is required. At least 10
+          characters, excluding spaces at the beginning and end. Describe what
+          you observed and why it supports your result. Do not enter real personal data.
+          The rationale resets when an attempt starts or the acting person changes.
+        </small>
+        <small>
+          Example for a clear result: “All four scripted observations are
+          consistent with the fictional identity.” Adapt this to the evidence.
+        </small>
       </label>
+      <div id="video-action-help" role="status" className="lc-callout">
+        {busy
+          ? "Saving. Please wait."
+          : !c.reviewerId
+            ? "To continue: save an assigned analyst and a different approver in Case ownership above."
+            : !["admin", "reviewer"].includes(actor.role) || c.reviewerId !== actor.id
+              ? "To continue: use the assigned analyst’s account (or select that analyst in this browser demo)."
+              : c.workflow !== "video_pending"
+                ? last?.status === "passed"
+                  ? "Video inspection is complete. Continue with Investigation below; another video attempt is not needed."
+                  : "Video is not ready to start. Complete the customer submission and video consent first."
+                : last?.status === "in_progress" && last.operator.id !== actor.id
+                  ? "The analyst who started this attempt must record its result. If reassigned, enter a rationale and end the incomplete attempt before starting a new one."
+                  : <>
+                      Rationale: {reason.trim().length}/10 minimum characters.
+                      {reason.trim().length < 10 && " Add a short explanation to enable the action."}
+                      {last?.status === "in_progress" && ` Observations inspected: ${inspected.filter(Boolean).length}/4. Read and check all four before recording the result.`}
+                      {reason.trim().length >= 10 && (last?.status !== "in_progress" || inspected.every(Boolean)) && " Ready to continue."}
+                    </>}
+      </div>
       <button
         className="lc-btn"
         disabled={

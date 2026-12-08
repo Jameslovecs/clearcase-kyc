@@ -1746,10 +1746,20 @@ function ReviewPanel({
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Record what you checked, the evidence and why this outcome is appropriate…"
                 rows={4}
+                aria-describedby="decision-rationale-help"
               />
-              <small>
-                Required for decisions and exceptions. At least 10 characters.
-                Do not enter real personal data.
+              <small id="decision-rationale-help">
+                Use your own words; no special phrase is required. Explain the
+                evidence you checked and why you recommend this outcome. At least
+                10 characters, excluding leading and trailing spaces.
+                Do not enter real personal data. Your rationale resets when you switch roles;
+                the approver must write an independent explanation.
+              </small>
+              <small role="status">
+                {reason.trim().length}/10 minimum characters.
+                {reason.trim().length < 10
+                  ? " Add a short explanation to enable decisions and exceptions."
+                  : " Rationale length requirement met; the case and role requirements still apply."}
               </small>
             </label>
             {c.risk?.tier === "High" && (
@@ -1848,6 +1858,17 @@ function ReviewPanel({
             {c.workflow === "awaiting_approval" && (
               <div className="lc-signoff">
                 <h3>Separate approval required</h3>
+                <p className="lc-callout" role="status">
+                  {busy
+                    ? "Saving. Please wait."
+                    : !canApprove || actor.id !== c.approverId
+                      ? "To sign off: switch to the assigned separate approver. In this browser demo, use Acting as at the top; in a saved workspace, that teammate must sign in."
+                      : reason.trim().length < 10
+                        ? "To sign off: enter your own independent rationale in Investigation or decision rationale above (at least 10 characters). No specific wording is required."
+                        : c.suppressed
+                          ? "Approval is blocked by a confidential review hold. Resolve the review and use Clear confidential review before approving."
+                          : "Ready for your decision. Approve, reject, or return the case based on the evidence."}
+                </p>
                 <p>
                   Reviewed by {c.reviewedBy?.label}. {c.reviewNote}
                 </p>

@@ -1,14 +1,24 @@
 # Clearcase
 
-A working KYC case-management pilot with private evidence, assigned investigation, separate approval, and shared case history.
+KYC lifecycle management for payment and e-money teams, aligned with Ellen’s Luxembourg + Singapore workflow proposal. Includes an end-to-end fictional lifecycle demonstration and the existing private manual case-management pilot.
 
 **Live:** [Open Clearcase](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/)
 
-**No-account demo:** [Try fictional cases](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/demo/index.html)
+**New end-to-end demo:** [Try the lifecycle](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/lifecycle)
+
+**Demo script and test API:** [Lifecycle walkthrough](docs/LIFECYCLE-DEMO.md)
+
+**Manual workspace:** [Open private casework](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/workspace) · **Earlier demo:** [/demo/](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/demo/)
 
 The secure workspace uses ChatGPT-managed sign-in, a server-side database and private file storage. The fictional demo remains separate and browser-local. No identity/screening provider or paid verification API is enabled.
 
-## Start using it
+## Demonstrate Ellen’s core flow
+
+Open **Policies & rules**, sign a test policy, then start a customer journey. Try clean automatic approval, a screening exception with separate sign-off, missing-evidence requests, enhanced due diligence and provider recovery. Trigger a profile or screening change after approval to rehearse refresh, restrictions and retained history. All provider results, rules, identities and decisions in this experience are explicitly fictional.
+
+For cross-device testing, sign in, create a team workspace, then open its **Lifecycle rehearsal**. Saved team roles are enforced on the server; customer links and scoped test API keys work against that workspace. See the [complete presentation script and scope](docs/LIFECYCLE-DEMO.md).
+
+## Start using the manual case workspace
 
 Use three distinct sign-in accounts for a full trial: an administrator/reviewer, an approver, and an applicant. Start with fictional documents until your organization has assessed the [pilot limitations](docs/SECURITY.md#remaining-production-work).
 
@@ -59,7 +69,9 @@ npm audit --omit=dev
 
 ## Project map
 
-- `app/` — responsive workspace, sign-in links, privacy/pilot notice and API routing
+- `app/lifecycle/`, `app/onboarding/` — new lifecycle interface and hosted fictional customer flow
+- `lib/lifecycle.mjs`, `lib/lifecycle-api.mjs` — shared deterministic test engine, tenant-scoped persistence, customer links and test API
+- `app/` — public entry, retained manual workspace, sign-in links, privacy/pilot notice and API routing
 - `lib/kyc-api.mjs` — server authorization, workflow, bounded uploads, private downloads, invitations and audit records
 - `db/schema.ts`, `drizzle/` — schema, versioned SQL migrations, immutable-record triggers
 - `public/demo/` — original sandbox and independent fictional Verification tab
@@ -70,11 +82,13 @@ npm audit --omit=dev
 
 ## Cost and capacity
 
-No paid service was enabled for this release. Hosting uses the existing Sites project; no external screening service is called. Current pilot capacity guards: three created workspaces per account; 100 cases, 25 active teammates and 100 MB of evidence per workspace; 20 files per case; 8 MB per file; 60 authenticated write requests per minute per user. These are application guardrails, not a promise of unlimited hosting or a billing cap. Review platform quotas before expanding usage; enabling paid services requires owner approval.
+No paid service was enabled for this release. Hosting uses the existing Sites project; no external screening service is called. Test lifecycle limits: 100 fictional customers and 4,000 events per workspace; 200 unexpired/unrevoked portal/API credentials; 60 writes/minute per user or test credential. Current manual pilot capacity guards: three created workspaces per account; 100 cases, 25 active teammates and 100 MB of evidence per workspace; 20 files per case; 8 MB per file; 60 authenticated write requests per minute per user. These are application guardrails, not a promise of unlimited hosting or a billing cap. Review platform quotas before expanding usage; enabling paid services requires owner approval.
 
 ## Scope
 
-This is a functional **manual-review pilot**, not an automated identity-verification service or a certification of regulatory compliance. Automated screening, malware scanning, retention/deletion workflows, periodic reviews, organization policy configuration, notifications and an independently verified recovery/security program remain future work. The in-app [privacy and pilot notice](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/privacy) explains the current data handling.
+The new lifecycle is a functional **test-mode product rehearsal**, not live automated KYC. It includes versioned illustrative policies, deterministic risk, simulated adapters, saved test cases, hosted fictional customer links, a test API and manually advanced lifecycle timers. No live verification, external notifications, regional legal certification or background monitoring is claimed.
+
+The retained secure casework is a functional **manual-review pilot**, not an automated identity-verification service or a certification of regulatory compliance. Automated screening, malware scanning, retention/deletion workflows, periodic reviews, organization policy configuration, notifications and an independently verified recovery/security program remain future work. The in-app [privacy and pilot notice](https://clearcase-kyc-james.jamesbonds520.chatgpt.site/privacy) explains the current data handling.
 
 ## Existing demo compatibility
 

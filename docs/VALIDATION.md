@@ -1,5 +1,27 @@
 # Validation record
 
+## Lifecycle release · December 8, 2026
+
+The Ellen-aligned lifecycle release passes **53 automated tests**, TypeScript validation and a production build. `npm audit --omit=dev --audit-level=high` reports zero known runtime dependency vulnerabilities.
+
+New coverage adds 20 deterministic lifecycle tests and 8 real Miniflare D1/R2 integration tests to the 25 existing tests. It covers both jurisdictions, identity alternatives, policy weights and versions, automatic versus human approval, EDD, source-of-funds requests, saved investigation drafts, provider outages, confidential holds, customer-safe projections, refresh restrictions, stable event IDs, hosted token expiry/replay/revocation, real role authorization, tenant isolation, stale writes, simultaneous submissions, test API scoping, and append-only server audit records.
+
+The actual in-app browser was used to verify:
+
+- Public test-policy sign-off, clean onboarding and automatic approval, including evidence and risk explanation.
+- A screening exception through assignment, false-positive resolution, analyst completion, separate MLRO sign-off and retained history.
+- A profile-change event, 30-day demo-clock advance, Limited status, reminder outbox and customer refresh back to Active.
+- The non-Singpass identity fallback, saved investigation draft, missing-evidence request, synthetic customer resubmission and separate approval.
+- A saved team workspace policy, persisted customer session, single-use hosted customer link, successful hosted submission, then reopening the staff view with the approved record intact.
+- The existing manual workspace still opens its earlier cases and links to the new lifecycle.
+- Desktop (1280px) and mobile (390px) overview widths were checked without page-level horizontal overflow. Mobile navigation includes saved workspaces and manual casework.
+
+Local saved-workspace browser testing uses the platform’s development identity. Distinct same-case reviewer/approver identities are covered by integration tests, not by signing into multiple live external accounts. Public demo role switches are explicitly fictional. A real hosted multi-account OAuth journey, physical-device persistence, real verification data, regulatory correctness, third-party deliveries and regional residency remain unverified. Publication and live public smoke-check outcomes are reported in the release conversation.
+
+The local database already contained migrations 0000–0002 without a migration ledger. Existing tables, append-only triggers and invitation nonce were inspected before recording those applied migration names. Only the new additive 0003 schema was then applied; existing case data was retained. Hosted migrations use Sites’ separate migration mechanism.
+
+## Earlier manual-workspace release
+
 Release: secure shared-workspace pilot, December 2, 2026.
 
 ## Automated checks

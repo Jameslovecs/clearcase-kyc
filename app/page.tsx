@@ -1,4 +1,4 @@
-import Workspace from "./workspace";
+import Home from "./home";
 export default function Page() {
-  return <Workspace />;
+  return <Home />;
 }

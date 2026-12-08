@@ -137,3 +137,40 @@ export const rateLimits = sqliteTable("rate_limits", {
   hits: integer("hits").notNull(),
   windowStart: integer("window_start").notNull(),
 });
+
+// Fictional lifecycle rehearsal data is isolated from the manual case tables.
+export const lifecycleStates = sqliteTable("lifecycle_states", {
+  orgId: text("org_id")
+    .primaryKey()
+    .references(() => organizations.id),
+  stateJson: text("state_json").notNull(),
+  version: integer("version").notNull(),
+  lastMutation: text("last_mutation").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+export const lifecycleEvents = sqliteTable("lifecycle_events", {
+  id: text("id").primaryKey(),
+  orgId: text("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  customerId: text("customer_id"),
+  actorId: text("actor_id").notNull(),
+  type: text("type").notNull(),
+  eventJson: text("event_json").notNull(),
+  version: integer("version").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+export const lifecycleTokens = sqliteTable("lifecycle_tokens", {
+  id: text("id").primaryKey(),
+  orgId: text("org_id")
+    .notNull()
+    .references(() => organizations.id),
+  customerId: text("customer_id"),
+  kind: text("kind").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  label: text("label").notNull(),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  revokedAt: text("revoked_at"),
+});

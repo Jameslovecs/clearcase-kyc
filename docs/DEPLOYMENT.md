@@ -24,6 +24,16 @@ Use the Sites plugin's supported source workflow for the existing project:
 
 Do not use a development tunnel as the public product link. Do not deploy the Worker directly on another host until its verified-identity boundary is implemented; see [Security](SECURITY.md#authentication-boundary).
 
+## Lifecycle release operations
+
+The homepage now introduces the fintech lifecycle. `/lifecycle` is the public browser-local rehearsal; `/lifecycle?workspace=...` is the authenticated saved rehearsal; `/onboarding` consumes a fictional customer link from its URL fragment. `/workspace` retains manual casework and existing root query/invitation links remain compatible.
+
+Migration `0003` adds lifecycle state, append-only events and hashed test credentials without changing prior tables. These are test-mode records, separate from uploaded manual evidence. No production secrets, paid vendors, scheduled tasks or outbound notification services are needed. Credential expiry uses actual server time; lifecycle reminder simulations use their explicit demo clock.
+
+A saved rehearsal is capped at 1 MB serialized state, 100 fictional customers and 4,000 events. Export and create another workspace at the limit. Export does not contain credential plaintext. Revoke test credentials in Integrations when no longer needed. No tenant-specific backup/restore or live regional placement guarantee is added by this release.
+
+See [the demonstration and API guide](LIFECYCLE-DEMO.md) for presentation steps and remaining live-provider work.
+
 ## Migrations
 
 `db/schema.ts` is the declarative schema. Use `npm run db:generate`, inspect generated SQL, and commit SQL, journal and snapshots together. Applied migrations must remain immutable, including migrations applied during a failed deployment. Add a new migration for later changes. Custom append-only triggers are recorded in migration `0001`.

@@ -5,12 +5,41 @@ export default function Privacy() {
         <img src="/favicon.svg" alt="" />
         Clearcase
       </a>
-      <span className="eyebrow">PILOT RELEASE · DECEMBER 2, 2026</span>
+      <span className="eyebrow">
+        LIFECYCLE DEMO & MANUAL PILOT · DECEMBER 8, 2026
+      </span>
       <h1>Private casework. Clear responsibilities.</h1>
       <p>
         Clearcase is a shared workspace for collecting evidence and recording
         human KYC reviews. Your organization decides what information to
         collect, which policy to apply, and whether to accept an applicant.
+      </p>
+      <h2>The new lifecycle demonstration</h2>
+      <p>
+        The lifecycle experience uses predefined fictional identities, synthetic
+        evidence and simulated provider results. Public demonstrations are saved
+        in your browser. Saved team rehearsals use server-side organization
+        access and retain policy versions, test decisions and audit history.
+        Neither mode performs real identity checks or compliance determinations.
+        No real documents or editable personal profiles are accepted by the
+        lifecycle portal.
+      </p>
+      <p>
+        Hosted test-customer links are bearer links, expire after 72 hours and
+        allow one submission. Their tokens are stored hashed on the server and
+        temporarily in the customer tab's session storage. Workspace test API
+        keys expire after 30 days and can be revoked by administrators. They
+        cannot access manual case documents. Keep these links and keys private
+        even though their customer records are fictional.
+      </p>
+      <p>
+        Policies are illustrative and have not been reviewed by Luxembourg or
+        Singapore counsel. Risk scores and account restrictions are
+        demonstrations. Monitoring events and reminder timers run only when a
+        user triggers them; no background screening, emails, SMS or outbound
+        webhooks are sent. EU/Singapore data residency is not established. The
+        Launch readiness page lists the integrations and operational controls
+        still needed for real use.
       </p>
       <h2>What is stored</h2>
       <p>

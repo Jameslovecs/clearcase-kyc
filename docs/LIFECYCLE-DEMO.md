@@ -1,0 +1,66 @@
+# Ellen-aligned lifecycle demonstration
+
+The public entry is unchanged: https://clearcase-kyc-james.jamesbonds520.chatgpt.site/.
+Open `/lifecycle` for the new product experience, `/workspace` for existing manual casework, or `/demo/` for the earlier sandbox. Existing `/?case=...`, `/?workspace=...` and invitation links remain supported.
+
+## Five-minute presentation
+
+1. Open **Policies & rules**. Keep Singapore selected, enter a fictional approval rationale and **Sign test policy v1**. This authorizes test automation only. Luxembourg has its own separate policy.
+2. Select **New journey → A straightforward customer → Create fictional session**. The public demo switches to the fictional Customer role. Continue through details, synthetic identity/evidence, and consent. Submit. The result is **Approved** under the signed policy.
+3. Open **Checks & evidence** to show provider receipts, screening evidence, the six weighted factors and the policy version. **Audit history** retains the complete decision snapshot.
+4. Create **A name that needs a closer look**. Submit its customer journey. Select **Return as Analyst**. Save the different analyst/approver assignments. Compare the fictional screening evidence, enter a rationale, record the false-positive resolution, and complete the review. The analyst cannot approve it. Switch to **MLRO**, enter an independent rationale and approve.
+5. Return as Analyst, open an active customer's **Investigation & decision**, and trigger **Profile change**. Open the customer refresh journey, or inspect **Monitoring** and advance the demo clock as Administrator. At the example due date the account becomes Limited; 30 days later it becomes Frozen. These are fictional account states. Complete the customer refresh to restore Active status and retain both decisions.
+
+Identity method selection supports a simulated non-Singpass document/liveness fallback in Singapore and a simulated eIDAS alternative in Luxembourg. Policy settings include all six factor weights (must total 100%), risk threshold and review cadence. Analysts can save investigation drafts without advancing the case.
+
+## Additional scenarios
+
+- **One document short:** Request sample evidence with an internal reason, open the customer request, submit the synthetic supplemental record, then complete analyst review and separate sign-off.
+- **Enhanced due diligence:** Review the fictional PEP/funds evidence, record the EDD acknowledgement and rationale, and route to a separate MLRO. The high-risk hard rule prevents automatic approval.
+- **Provider unavailable:** The identity timeout stays pending; retry the simulated provider to continue.
+- **Merchant:** Phase 2 preview of a fictional company, directors/owners, a 36% indirect ownership calculation, a direct 40% owner and a 24% indirect owner. This is not a complete business-registry integration or control-by-other-means assessment.
+- **Monitoring screening match:** An active customer enters a confidential review. Customer-facing data excludes hit details and internal notes. Resolve the match, complete investigation, clear the confidential hold as approver, then sign off. No automatic approval can clear a confidential hold.
+- **Policy update:** Sign a new version, inspect the impact list, and trigger a policy review on an existing customer. Earlier decisions keep their original policy and evidence snapshots.
+- **Webhook rehearsal:** Inspect a neutral status payload, simulate failure, then test the receiver. Event IDs stay stable across retries. No outbound HTTP delivery occurs.
+
+## Browser demo versus saved team rehearsal
+
+The public demo stores only fictional data in `clearcase.lifecycle.v1` in the current browser. Role switching is explicitly a simulation, not authentication. Export before clearing browser data. It does not use the old demo storage keys or alter real manual cases.
+
+Choose **Open saved workspace** to use real account permissions and server storage. Saved rehearsals start separately: browser-demo events are not imported as authenticated team actions. Create/manage organizations and invite reviewers, approvers and viewers in `/workspace`. Save policy and create sessions in `/lifecycle?workspace=YOUR_ORG_ID`.
+
+- Actual workspace membership determines role; there is no role-switch control in saved mode.
+- An analyst and approver must be different active accounts with appropriate roles.
+- Generate a **customer link** from the case's Customer journey. The link works on another device without a ChatGPT account and accepts only a predefined fictional submission.
+- Link tokens expire in 72 hours and allow one submission. They are random, stored hashed, and conveyed in a URL fragment that the portal removes into tab session storage. They are bearer access to a fictional session, not proof of a real customer's identity. Never reuse this mechanism for real data without stronger customer authentication and recovery design.
+- Generate a fresh link for each information request or refresh. Reload the staff view after the customer submits.
+- Another authorized teammate can reopen the workspace and inspect the same evidence, decisions and history. Outsiders receive 404; anonymous team access receives 401. Viewers are read-only.
+- Workspace updates use a compare-and-swap version and a D1 transaction. A stale tab must reload. Server lifecycle event rows reject update/delete through database triggers; privileged operators remain outside that guarantee.
+
+## Test API
+
+In a saved workspace, an administrator can create/revoke a test key in **Integrations**. Keys are shown once, hashed at rest, scoped to one organization and expire in 30 days. They cannot access the manual case/evidence API.
+
+```sh
+curl -X POST 'https://clearcase-kyc-james.jamesbonds520.chatgpt.site/api/v1/sessions' \
+  -H 'Authorization: Bearer YOUR_TEST_KEY' \
+  -H 'Content-Type: application/json' \
+  -d '{"mode":"test","region":"SG","scenario":"clean"}'
+```
+
+Response includes `id`, `hosted_url`, `expires_at` and `mode: test`.
+
+- `GET /api/v1/sessions/:id` returns the neutral, tenant-scoped status.
+- `GET /api/v1/events` returns test events with stable IDs; consumers must deduplicate by ID.
+- Session creation accepts only `mode`, `region`, `scenario` and optional `identity_method` (`myinfo` or `document_liveness` for SG; `document_liveness` or `eidas` for LU). Extra personal-data fields or live mode are rejected.
+- API requests authenticate with `Authorization: Bearer ...`. Do not embed keys in browser bundles or commit them.
+- Session creation is not idempotent: if a response is uncertain, reconcile the session in the workspace before retrying. Production API work must add idempotent creation.
+- Event delivery is pull-only. The UI receiver is a local rehearsal, not a signed production webhook service.
+
+## Scope against Ellen's proposal
+
+Working now: staff interface; branded fictional customer onboarding/refresh; saved test sessions and hosted links; test REST API; draft/signed versioned policies; deterministic scoring; clean-case automatic test decisions; exception/EDD review; distinct approval; immutable decision snapshots; monitoring triggers; accelerated refresh timers; notification/outbox previews; tenant isolation; test credential expiration/revocation; audit export. Existing private manual evidence handling remains available separately.
+
+Not connected or certified: live Singpass/Myinfo, eIDAS, ID/liveness, sanctions/PEP/adverse-media or registry providers; counsel-reviewed LU/SG packs; regulatory-change watcher; AI retrieval or recommendations; production auto-decisions; real account restrictions; background monitoring/timers; external notifications; signed outbound webhooks; full KYB/control model; custom domains/localization; regional data residency; enterprise SSO/MFA; malware scanning; retention/deletion/legal holds; independent security review and recovery drills.
+
+These boundaries are also visible in **Launch readiness**, the public homepage and the privacy notice. No paid services are enabled and no real documents can be submitted to the lifecycle demo.

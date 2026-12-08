@@ -370,8 +370,8 @@ export default function Workspace() {
             <img src="/favicon.svg" alt="" />
             Clearcase
           </a>
-          <a href="/demo/index.html" className="text-link">
-            Explore the demo <ArrowUpRight size={16} />
+          <a href="/lifecycle" className="text-link">
+            Explore the lifecycle demo
           </a>
         </header>
         <main className="landing-grid">
@@ -517,6 +517,9 @@ export default function Workspace() {
           </button>
         </div>
         <nav>
+          <a className="button secondary" href={orgId ? `/lifecycle?workspace=${orgId}` : "/lifecycle"}>
+            <RefreshCw size={18} /> Lifecycle rehearsal
+          </a>
           <button
             className={view === "cases" ? "active" : ""}
             onClick={() => navigate("cases")}

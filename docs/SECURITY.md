@@ -61,3 +61,16 @@ Before relying on this for regulated or highly sensitive customer data, the oper
 7. Scale quotas, invitation abuse controls, audit retention, pagination and orphan-object reconciliation as usage grows. Current capacity checks are conservative pilot guardrails, not distributed billing limits.
 
 Do not describe this pilot as independently verified identity, automated sanctions screening, a qualified digital signature, or regulatory certification.
+
+
+## Lifecycle test-mode boundary (December 2026)
+
+The new lifecycle schema (`lifecycle_states`, `lifecycle_events`, `lifecycle_tokens`) is separate from manual cases and real uploaded evidence. `lib/lifecycle-api.mjs` enforces organization membership, role and assignment, same-origin writes, bounded JSON, rate limits, version CAS and atomic event persistence. The shared deterministic engine never accepts caller-provided check results, customer profiles or decision snapshots. Saved-role identity comes only from trusted Sites headers. Public browser role switching is confined to local fictional rehearsal data.
+
+Anonymous hosted test-customer access is restricted to an unexpired/unrevoked token and a predefined fictional session. Submission consumes its token atomically with the workspace transition. Tokens are 256-bit random secrets, hashed at rest. A link allows one submission and remains readable until expiration/revocation. Token hashes/IDs are not sent through customer projections. Customer-facing responses and status events exclude internal screening, risk, rationale and confidential-review fields. This bearer-link design is not real-customer identity authentication.
+
+Test API keys expire after 30 days, can be revoked, and only access their own organization's fictional lifecycle sessions/events. They cannot use manual case/evidence APIs. Portal/API credentials are shown to authorized administrators once, must not be committed, and are capped at 200 active credentials per organization. The API does not accept real profiles or live mode. Session creation currently lacks idempotency keys; reconcile uncertain responses before retrying.
+
+The public demo is browser-local and mutable by the browser owner. Saved rehearsal event rows have append-only SQL triggers, but state is a bounded aggregate and privileged database operators are not prevented from tampering. Do not characterize it as immutable regulatory archival storage. There is no background job, external webhook delivery, email/SMS delivery or real account restriction. Actor timestamps use the displayed demo clock; server audit rows also retain actual commit timestamps.
+
+No tenant regional placement guarantee is made. Production requires a reviewed architecture, verified regional storage, counsel-reviewed packs, provider contracts, stronger customer authentication, policy governance, retention/legal hold/deletion design, authenticated signed webhook delivery, scheduler operations and independent security/recovery validation.
